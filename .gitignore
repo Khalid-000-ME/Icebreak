@@ -2,3 +2,4 @@ target/
 .env
 .stellar/
 node_modules/
+test_snapshots/

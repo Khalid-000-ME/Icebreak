@@ -124,7 +124,7 @@ bash scripts/demo.sh      # the demo: borrow, issuer freeze/unfreeze, clawback/r
 
 ```bash
 bash scripts/keeper.sh                         # attest issuer flags, republish NAV, sync: run at least daily
-bash scripts/issuer.sh freeze|unfreeze|clawback <amt>|nav <price>
+bash scripts/issuer.sh freeze|unfreeze|clawback <amt>|restore <amt>|nav <price>
 bash scripts/liquidate.sh start <borrower> [percent]
 bash scripts/liquidate.sh fill  <borrower> <max_repay>
 ```

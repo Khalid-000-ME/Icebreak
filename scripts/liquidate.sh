@@ -5,6 +5,7 @@
 #                                                          # wait ~200 ledgers after start for the full lot
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/params.sh
 N="--network testnet"
 j() { grep "\"$1\"" deployments/testnet.json | sed -E 's/.*: "([^"]+)".*/\1/'; }
 GUARD=$(j guard); LIQ=$(j liquidator)

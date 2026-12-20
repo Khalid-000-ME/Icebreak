@@ -1,0 +1,4 @@
+target/
+.env
+.stellar/
+node_modules/

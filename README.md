@@ -120,6 +120,14 @@ bash scripts/deploy.sh    # deploy the full stack to testnet with your own keys;
 bash scripts/demo.sh      # the demo: borrow, issuer freeze/unfreeze, clawback/restore, with guard syncs
 ```
 
+**Web app** (view-only, reads the live contracts from the browser):
+
+```bash
+cd web && npm install && npm run dev     # http://localhost:5173
+```
+
+Pages: **Overview** (landing), **Dashboard** (pool status, risk breakdown, the Corner Deli's loan, prices, reserves), **Activity** (every issuer, keeper and guard event with transaction links) and **How it works**. It reads whichever deployment is in `deployments/testnet.json`.
+
 `deploy.sh` must run first. The other scripts act on the deployment it writes, using the keys it created:
 
 ```bash

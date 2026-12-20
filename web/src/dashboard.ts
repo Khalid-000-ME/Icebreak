@@ -1,0 +1,150 @@
+import { D, snapshot, statusName, Snapshot } from "./chain";
+import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "./layout";
+
+const page = layout("dashboard.html");
+page.innerHTML = `
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div><h1>Dashboard</h1>
+    <p class="lede" style="margin:0">The DELI26 lending pool and what the guard sees, read live from testnet.</p></div>
+    <div class="updated" id="updated"></div>
+  </div>
+  <div id="body" style="margin-top:24px"><div class="loading">Reading the contracts…</div></div>`;
+
+function riskParts(s: Snapshot): [string, number, string][] {
+  const f = s.risk.flags;
+  const max = Number(s.config.max_nav_age);
+  const age = Number(s.risk.nav_age);
+  return [
+    ["Issuer can claw back", f.clawback_enabled ? 25 : 0, "clawback flag on the issuer account"],
+    ["Issuer can freeze", f.auth_revocable ? 15 : 0, "revocable flag"],
+    ["Authorization required", f.auth_required ? 5 : 0, "only approved holders"],
+    [
+      "NAV age",
+      s.risk.nav_stale ? 40 : Math.floor((age * 15) / max),
+      s.risk.nav_stale ? "stale" : `${ago(age)}, up to 15 points over 24 h`,
+    ],
+    ["Exit liquidity", Math.floor((100 - s.risk.liquidity_score) / 5), `liquidity score ${s.risk.liquidity_score}/100`],
+  ];
+}
+
+function render(s: Snapshot) {
+  const body = document.getElementById("body")!;
+  const nav = Number(s.risk.nav) / 1e7;
+  const usdcPx = s.usdcPrice ? Number(s.usdcPrice.price) / 1e7 : 0;
+  const now = Math.floor(Date.now() / 1000);
+  const held = Number(s.poolRwaBalance) / 1e7;
+  const expected = s.rwa.supplied - s.rwa.borrowed;
+  const h = s.deli.health;
+  const healthCls = h === null ? "ok" : h >= 1.1 ? "ok" : h >= 1 ? "warn" : "bad";
+  const parts = riskParts(s);
+  const sum = Math.min(100, parts.reduce((a, p) => a + p[1], 0));
+  const guardIsAdmin = s.admin === D.guard;
+
+  body.innerHTML = `
+    <div class="grid g4">
+      <div class="card stat"><h3>Pool status</h3><div>${statusPill(s.status)}</div>
+        <div class="s">${
+          s.status <= 1 ? "Borrowing and deposits open" : s.status <= 3 ? "Borrowing stopped" : "Borrowing and deposits stopped"
+        }</div></div>
+      <div class="card stat"><h3>Risk</h3><div>${riskPill(s.risk.score)}</div>
+        <div class="s">pool goes on ice at 90, frozen at 100</div></div>
+      <div class="card stat"><h3>Asset</h3><div><span class="pill ${s.risk.frozen ? "bad" : "ok"}">${
+        s.risk.frozen ? "Frozen by issuer" : "Authorized"
+      }</span></div><div class="s">pool's DELI26 balance on the asset contract</div></div>
+      <div class="card stat"><h3>Collateral check</h3><div><span class="pill ${Number(s.risk.shortfall) > 0 ? "bad" : "ok"}">${
+        Number(s.risk.shortfall) > 0 ? `Short ${num(Number(s.risk.shortfall) / 1e7, 2)} DELI26` : "Fully backed"
+      }</span></div><div class="s">${num(held, 2)} held vs ${num(expected, 2)} on Blend's books</div></div>
+    </div>
+
+    <div class="grid g2 section" style="margin-top:16px">
+      <div class="card">
+        <h2>Risk score: ${s.risk.score}</h2>
+        <table>
+          <thead><tr><th>Factor</th><th>Detail</th><th class="num">Points</th></tr></thead>
+          <tbody>
+          ${parts.map(([n, p, d]) => `<tr><td>${n}</td><td class="muted">${d}</td><td class="num">${p}</td></tr>`).join("")}
+          ${
+            s.risk.frozen || Number(s.risk.shortfall) > 0
+              ? `<tr><td><strong>Frozen or short</strong></td><td class="muted">overrides the sum</td><td class="num"><strong>100</strong></td></tr>`
+              : `<tr><td><strong>Total</strong></td><td class="muted">computed by <code>guard.risk()</code></td><td class="num"><strong>${sum}</strong></td></tr>`
+          }
+          </tbody>
+        </table>
+        <p class="small muted">Issuer flags attested from Horizon ${ago(now - Number(s.risk.flags.attested_at))}.</p>
+      </div>
+
+      <div class="card">
+        <h2>Corner Deli's loan</h2>
+        <dl class="kv">
+          <dt>Collateral</dt><dd>${num(s.deli.collateralRwa, 2)} DELI26 ($${usd(s.deli.collateralValue)})</dd>
+          <dt>Borrow limit</dt><dd>$${usd(s.deli.borrowLimit)} (${num(s.rwa.cFactor * 100)}% of value)</dd>
+          <dt>Debt</dt><dd>${usd(s.deli.debtUsdc)} USDC</dd>
+          <dt>Health factor</dt><dd><span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>
+            <span class="muted small">below 1.000 the loan can be liquidated</span></dd>
+          <dt>Borrower</dt><dd>${link("account", D.deli)}</dd>
+        </dl>
+        <div style="margin-top:16px">
+          <div class="small muted" style="margin-bottom:6px">Limit used: ${num(
+            (s.deli.debtUsdc / Math.max(s.deli.borrowLimit, 1e-9)) * 100,
+            1,
+          )}%</div>
+          <div class="bar"><span style="width:${Math.min(100, (s.deli.debtUsdc / Math.max(s.deli.borrowLimit, 1e-9)) * 100)}%"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <h2>Prices</h2>
+        <table>
+          <thead><tr><th>Asset</th><th>Source</th><th class="num">Price</th><th class="num">Updated</th></tr></thead>
+          <tbody>
+            <tr><td>DELI26</td><td>Issuer NAV</td><td class="num">$${usd(nav, 4)}</td>
+              <td class="num">${ago(Number(s.risk.nav_age))}</td></tr>
+            <tr><td>USDC</td><td>Reflector</td><td class="num">$${usd(usdcPx, 4)}</td>
+              <td class="num">${s.usdcPrice ? ago(now - Number(s.usdcPrice.timestamp)) : "-"}</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Blend rejects any price older than 24 hours. A keeper republishes the NAV every 12 hours.</p>
+      </div>
+      <div class="card">
+        <h2>Pool reserves</h2>
+        <table>
+          <thead><tr><th>Reserve</th><th class="num">Supplied</th><th class="num">Borrowed</th><th class="num">Collateral factor</th></tr></thead>
+          <tbody>
+            <tr><td>USDC</td><td class="num">${usd(s.usdc.supplied)}</td><td class="num">${usd(s.usdc.borrowed)}</td><td class="num">${num(s.usdc.cFactor * 100)}%</td></tr>
+            <tr><td>DELI26</td><td class="num">${usd(s.rwa.supplied)}</td><td class="num">${usd(s.rwa.borrowed)}</td><td class="num">${num(s.rwa.cFactor * 100)}%</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">USDC utilization ${num((s.usdc.borrowed / Math.max(s.usdc.supplied, 1e-9)) * 100, 1)}%.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Contracts</h2>
+      <dl class="kv">
+        <dt>Guard</dt><dd>${link("contract", D.guard, D.guard)} ${
+          guardIsAdmin ? `<span class="pill ok">pool admin</span>` : `<span class="pill bad">not pool admin</span>`
+        }</dd>
+        <dt>Blend pool</dt><dd>${link("contract", D.pool, D.pool)} <span class="muted small">status ${s.status} (${statusName(s.status)})</span></dd>
+        <dt>NAV oracle</dt><dd>${link("contract", D.nav_oracle, D.nav_oracle)}</dd>
+        <dt>DELI26</dt><dd>${link("contract", D.rwa, D.rwa)} <span class="muted small">${D.rwa_asset.split(":")[0]} issued by ${link("account", D.issuer)}</span></dd>
+        <dt>Reflector</dt><dd>${link("contract", D.reflector, D.reflector)}</dd>
+      </dl>
+    </div>`;
+}
+
+const updated = document.getElementById("updated")!;
+async function refresh() {
+  updated.textContent = "Refreshing…";
+  try {
+    const s = await snapshot();
+    render(s);
+    updated.textContent = `Read from testnet at ${s.at.toLocaleTimeString()} · refreshes every 20 s`;
+  } catch (e) {
+    showError(document.getElementById("body")!, e);
+    updated.textContent = "";
+  }
+}
+refresh();
+setInterval(refresh, 20_000);

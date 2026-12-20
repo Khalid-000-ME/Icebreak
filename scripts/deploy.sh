@@ -23,6 +23,8 @@ faucet() { # Blend testnet faucet: adds trustlines and sends 1,000 USDC + 5,000 
     | stellar tx sign --sign-with-key "$1" $N | stellar tx send $N >/dev/null
 }
 
+START_LEDGER=$(curl -s -m 30 -X POST https://soroban-testnet.stellar.org -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | grep -o '"sequence":[0-9]*' | cut -d: -f2)
 log "Accounts"
 for k in operator issuer blnd-issuer deli lender liquidator; do
   stellar keys address "$k" >/dev/null 2>&1 || stellar keys generate "$k" $N --fund
@@ -108,6 +110,7 @@ mkdir -p deployments
 cat > deployments/testnet.json <<EOF
 {
   "network": "testnet",
+  "start_ledger": ${START_LEDGER:-1},
   "guard": "$GUARD",
   "pool": "$POOL",
   "nav_oracle": "$ORACLE",

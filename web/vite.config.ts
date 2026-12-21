@@ -6,10 +6,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        index: resolve(__dirname, "index.html"),
-        dashboard: resolve(__dirname, "dashboard.html"),
-        how: resolve(__dirname, "how.html"),
-        activity: resolve(__dirname, "activity.html"),
+        index: resolve(import.meta.dirname, "index.html"),
+        dashboard: resolve(import.meta.dirname, "dashboard.html"),
+        how: resolve(import.meta.dirname, "how.html"),
+        activity: resolve(import.meta.dirname, "activity.html"),
       },
     },
   },

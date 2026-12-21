@@ -123,7 +123,7 @@ bash scripts/demo.sh      # the demo: borrow, issuer freeze/unfreeze, clawback/r
 **Web app** (view-only, reads the live contracts from the browser):
 
 ```bash
-cd web && npm install && npm run dev     # http://localhost:5173
+cd web && npm install && npm run dev     # http://localhost:5173 (or --port 4173 if busy)
 ```
 
 Pages: **Overview** (landing), **Dashboard** (pool status, risk breakdown, the Corner Deli's loan, prices, reserves), **Activity** (every issuer, keeper and guard event with transaction links) and **How it works**. It reads whichever deployment is in `deployments/testnet.json`.

@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import { resolve } from "node:path";
 
 export default defineConfig({
+  base: "./", // relative paths, so the build works under a GitHub Pages repo subpath
   server: { fs: { allow: [".."] } },
   build: {
     rollupOptions: {

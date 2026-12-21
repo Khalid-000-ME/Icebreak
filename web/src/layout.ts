@@ -1,5 +1,5 @@
 import "./style.css";
-import { D, EXPLORER, statusName } from "./chain";
+import { D, EXPLORER, MARKETS, statusName } from "./chain";
 
 const PAGES: [string, string][] = [
   ["index.html", "Overview"],
@@ -21,7 +21,7 @@ export function layout(current: string): HTMLElement {
     <main><div class="wrap" id="page"></div></main>
     <footer class="site"><div class="wrap">
       <span>Every figure is read live from Stellar testnet contracts. Nothing is simulated.</span>
-      <span>Guard ${link("contract", D.guard)} · Pool ${link("contract", D.pool)}</span>
+      <span>${MARKETS.map((m) => `${m.code} guard ${link("contract", m.guard)}`).join(" · ")} · Blend backstop ${link("contract", D.blend_backstop)}</span>
     </div></footer>`;
   return document.getElementById("page")!;
 }

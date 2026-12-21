@@ -1,0 +1,619 @@
+
+== Shared accounts
+ℹ️  Signing transaction: 3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+ℹ️  Transaction hash is 3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+🔗 https://stellar.expert/explorer/testnet/tx/3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+❌ error: transaction submission failed: TxMissingOperation
+faucet: operator already funded
+ℹ️  Signing transaction: 3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+ℹ️  Transaction hash is 3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+🔗 https://stellar.expert/explorer/testnet/tx/3215a415ce64a08edc8380f1919b0d36a2225d1d96a0e41986ad86383a27a81c
+❌ error: transaction submission failed: TxMissingOperation
+faucet: liquidator already funded
+
+== BLND for our Blend instance (classic asset + SAC)
+ℹ️  Signing transaction: 8fa67358465d249fbb6b775f11be88c33d5edde0058d537f82899304ead4d6ac
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 7c70144301beedb09b7989ae5c8b0f56748f8570eb9fed02fa0508de91fffaf8
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/7c70144301beedb09b7989ae5c8b0f56748f8570eb9fed02fa0508de91fffaf8
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: MintWithAmountOnly (mint), to: "GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY", sep0011_asset: "BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5", amount: "10000000000000"
+
+== Comet BLND:USDC 80/20 backstop LP
+ℹ️  Skipping install because wasm already installed
+ℹ️  Deploying contract using wasm hash 5d721fa580714291f6846fc01738e86d70acb47e449ea75312e272a0f7436dd8
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 5be740d2c00f77316db89eddf224516771f1a5fc67c64b1af92ac7a4ea24409a
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/5be740d2c00f77316db89eddf224516771f1a5fc67c64b1af92ac7a4ea24409a
+🔗 https://lab.stellar.org/r/testnet/contract/CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 245e37f9f0e99464de94a4f5b269b9a5df90176da8e5bf95e712f92afc2fce20
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/245e37f9f0e99464de94a4f5b269b9a5df90176da8e5bf95e712f92afc2fce20
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5"}] = {"i128":"10000000000000"}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"i128":"500000000"}
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+
+== Emitter, backstop and pool factory (Blend wasm by hash)
+ℹ️  Deploying contract using wasm hash 438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: b0570f2842a0158c3ffaf735253fe9204653aad1b01418cb2b22d2d263bc72da
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b0570f2842a0158c3ffaf735253fe9204653aad1b01418cb2b22d2d263bc72da
+🔗 https://lab.stellar.org/r/testnet/contract/CCMUU4O36QMGRIWPSZNXFK7OCOHHUJEUGGZ6H4CDHXM54MZCGGL7QVEL
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 9278bc54cfa3d88fe2a842cc16b71850934ac85efa3f865d8455ca7abfca1aef
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/9278bc54cfa3d88fe2a842cc16b71850934ac85efa3f865d8455ca7abfca1aef
+ℹ️  Deploying contract using wasm hash c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 087a1d9f8325aea3974f65070eeb8594f13f4cdb20b8323bfb49720ba653f5fa
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/087a1d9f8325aea3974f65070eeb8594f13f4cdb20b8323bfb49720ba653f5fa
+🔗 https://lab.stellar.org/r/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV
+✅ Deployed!
+ℹ️  Deploying contract using wasm hash 31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 1208c80d1aa8b343aa9a73f247276704f3ba4e4b02a20997bbdac01e37454cfc
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/1208c80d1aa8b343aa9a73f247276704f3ba4e4b02a20997bbdac01e37454cfc
+🔗 https://lab.stellar.org/r/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB
+✅ Deployed!
+ℹ️  CARGO_BUILD_RUSTFLAGS='--remap-path-prefix=C:/Users/sl/.cargo/registry/src=' SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc '--manifest-path=contracts\guard\Cargo.toml' --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling strsim v0.11.1
+   Compiling ident_case v1.0.1
+   Compiling version_check v0.9.5
+   Compiling heapless v0.9.4
+   Compiling typenum v1.20.1
+   Compiling autocfg v1.5.2
+   Compiling byteorder v1.5.1
+   Compiling schemars v0.8.22
+   Compiling stable_deref_trait v1.2.1
+   Compiling generic-array v0.14.9
+   Compiling dyn-clone v1.0.20
+   Compiling cfg-if v1.0.5
+   Compiling hash32 v0.3.1
+   Compiling data-encoding v2.11.1
+   Compiling cpufeatures v0.2.17
+   Compiling ethnum v1.5.3
+   Compiling escape-bytes v0.1.1
+   Compiling semver v1.0.28
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling either v1.19.0
+   Compiling thiserror v1.0.69
+   Compiling prettyplease v0.2.37
+   Compiling num-traits v0.2.19
+   Compiling fnv v1.0.7
+   Compiling itertools v0.13.0
+   Compiling base64 v0.22.1
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling indexmap v2.15.0
+   Compiling rustc_version v0.4.1
+   Compiling static_assertions v1.1.0
+   Compiling heck v0.5.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.6
+   Compiling digest v0.10.7
+   Compiling soroban-spec v30.1.0
+   Compiling num-integer v0.1.47
+   Compiling sha2 v0.10.9
+   Compiling wasmparser v0.116.1
+   Compiling num-bigint v0.4.8
+   Compiling darling_core v0.24.1
+   Compiling darling_core v0.20.11
+   Compiling macro-string v0.1.4
+   Compiling serde_derive v1.0.230
+   Compiling zeroize_derive v1.5.0
+   Compiling cfg_eval v0.1.2
+   Compiling thiserror-impl v1.0.69
+   Compiling num-derive v0.4.2
+   Compiling visibility v0.1.1
+   Compiling bytes-lit v0.0.6
+   Compiling zeroize v1.9.2
+   Compiling darling_macro v0.20.11
+   Compiling darling v0.20.11
+   Compiling darling_macro v0.24.1
+   Compiling darling v0.24.1
+   Compiling serde_with_macros v3.25.0
+   Compiling crate-git-revision v0.0.9
+   Compiling hex v0.4.3
+   Compiling stellar-strkey v1.0.0
+   Compiling stellar-xdr v30.0.0
+   Compiling soroban-env-common v30.0.1
+   Compiling soroban-sdk v30.1.0
+   Compiling serde_with v3.25.0
+   Compiling soroban-meta v30.1.0
+   Compiling soroban-spec-rust v30.1.0
+   Compiling soroban-env-macros v30.0.1
+   Compiling soroban-env-guest v30.0.1
+   Compiling soroban-sdk-macros v30.1.0
+   Compiling guard v0.1.0 (C:\HACK\Icebreak\rwaguard\contracts\guard)
+    Finished `release` profile [optimized] target(s) in 12m 52s
+ℹ️  Build Summary:
+    Wasm File: target\wasm32v1-none\release\guard.wasm (15596 bytes optimized (original size was 17601 bytes))
+    Wasm Hash: 10086f6c12ce809006810cc5235a3d8cb7b5ee842aeaf3e19ca513c09735410d
+    Wasm Size: 15596 bytes optimized (original size was 17601 bytes)
+    Exported Functions: 10 found
+      • __constructor
+      • accept_pool_admin
+      • attest_issuer
+      • config
+      • fill_liquidation
+      • propose_pool_admin
+      • risk
+      • set_liquidity_score
+      • start_liquidation
+      • sync
+✅ Build Complete
+
+ℹ️  CARGO_BUILD_RUSTFLAGS='--remap-path-prefix=C:/Users/sl/.cargo/registry/src=' SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.0.1 cargo rustc '--manifest-path=contracts\nav_oracle\Cargo.toml' --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling nav_oracle v0.1.0 (C:\HACK\Icebreak\rwaguard\contracts\nav_oracle)
+    Finished `release` profile [optimized] target(s) in 3.02s
+ℹ️  Build Summary:
+    Wasm File: target\wasm32v1-none\release\nav_oracle.wasm (11125 bytes optimized (original size was 12862 bytes))
+    Wasm Hash: 1078834dee102feedfebf18cb6b739412d200e19e42e3fec1887205ffaf5c046
+    Wasm Size: 11125 bytes optimized (original size was 12862 bytes)
+    Exported Functions: 12 found
+      • __constructor
+      • assets
+      • base
+      • decimals
+      • lastprice
+      • price
+      • publish_nav
+      • resolution
+      • set_source
+      • set_terms
+      • source
+      • terms
+✅ Build Complete
+
+
+== DELI26: accounts
+✅ Key saved with alias deli26-issuer in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\deli26-issuer.toml"
+✅ Account deli26-issuer funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias deli26-borrower in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\deli26-borrower.toml"
+✅ Account deli26-borrower funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias deli26-lender in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\deli26-lender.toml"
+✅ Account deli26-lender funded on "Test SDF Network ; September 2015"
+ℹ️  Signing transaction: 732ab0dea96ed176296207a8b11176863d56b389462a8bb12668d20308f7134b
+ℹ️  Transaction hash is 732ab0dea96ed176296207a8b11176863d56b389462a8bb12668d20308f7134b
+🔗 https://stellar.expert/explorer/testnet/tx/732ab0dea96ed176296207a8b11176863d56b389462a8bb12668d20308f7134b
+
+== DELI26: issuer flags, then the Stellar Asset Contract
+ℹ️  Signing transaction: 24897bfad5f2fdf43e0263fbe16f84b1715e0d0ac37aee722d0153e7e429b7df
+
+== DELI26: price feed (issuer NAV + Reflector USDC)
+ℹ️  Uploading contract WASM…
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: b7b816713ffcd9cf704f9b866137af715a58cfe1f33d59f899c919507d254f1c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b7b816713ffcd9cf704f9b866137af715a58cfe1f33d59f899c919507d254f1c
+ℹ️  Deploying contract using wasm hash 1078834dee102feedfebf18cb6b739412d200e19e42e3fec1887205ffaf5c046
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4c79b9c933cd585b5b782e714072de1105934c565bf1dc1206864e40f711d71f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4c79b9c933cd585b5b782e714072de1105934c565bf1dc1206864e40f711d71f
+🔗 https://lab.stellar.org/r/testnet/contract/CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: d66db605c4d43957397aaa087f02456d9fcd546a985f2cf530ad0879d74f5a36
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/d66db605c4d43957397aaa087f02456d9fcd546a985f2cf530ad0879d74f5a36
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ed6fc175bc50a1956c1930e2b3718ee253f9565bc6357c95777e1aef8230762c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ed6fc175bc50a1956c1930e2b3718ee253f9565bc6357c95777e1aef8230762c
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 2e0f68438566f370f04914329ff2a1f1330844569d0eb4b90523c543e045f5b1
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/2e0f68438566f370f04914329ff2a1f1330844569d0eb4b90523c543e045f5b1
+📅 CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY - Success - Event: NavPublished (nav_published), asset: "CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ", nav: "10000000"
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 992f6cabbe596232eafb24dfb970e2e5635c3aca636776ae45dc8a76518ecfe3
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/992f6cabbe596232eafb24dfb970e2e5635c3aca636776ae45dc8a76518ecfe3
+
+== DELI26: Blend pool
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 3e5c004bafaa56ed4589550b94b8ae26bf71dba25e4b050f8a0af1ad5b7d7e78
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/3e5c004bafaa56ed4589550b94b8ae26bf71dba25e4b050f8a0af1ad5b7d7e78
+📅 CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB - Success - Event: [{"symbol":"deploy"}] = {"address":"CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 14678af4258c9b79d6cf048aa6838ee31739c8fd5167e249b66eb7b1e8b22661
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/14678af4258c9b79d6cf048aa6838ee31739c8fd5167e249b66eb7b1e8b22661
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"queue_set_reserve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"map":[{"key":{"symbol":"c_factor"},"val":{"u32":9500000}},{"key":{"symbol":"decimals"},"val":{"u32":7}},{"key":{"symbol":"enabled"},"val":{"bool":true}},{"key":{"symbol":"index"},"val":{"u32":0}},{"key":{"symbol":"l_factor"},"val":{"u32":9500000}},{"key":{"symbol":"max_util"},"val":{"u32":9500000}},{"key":{"symbol":"r_base"},"val":{"u32":100000}},{"key":{"symbol":"r_one"},"val":{"u32":500000}},{"key":{"symbol":"r_three"},"val":{"u32":15000000}},{"key":{"symbol":"r_two"},"val":{"u32":5000000}},{"key":{"symbol":"reactivity"},"val":{"u32":20}},{"key":{"symbol":"supply_cap"},"val":{"i128":"170141183460469231731687303715884105727"}},{"key":{"symbol":"util"},"val":{"u32":8000000}}]}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: af0e0f8a47b432f95b516a82599a38364cfc00bef329d00300d4025d1dd8269b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/af0e0f8a47b432f95b516a82599a38364cfc00bef329d00300d4025d1dd8269b
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"set_reserve"}] = {"vec":[{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"u32":0}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4d8e6a3dc289a7e3647a99eed0cf8e75f73f575222a942f82050b0ad85978936
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4d8e6a3dc289a7e3647a99eed0cf8e75f73f575222a942f82050b0ad85978936
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"queue_set_reserve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"address":"CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ"},{"map":[{"key":{"symbol":"c_factor"},"val":{"u32":5000000}},{"key":{"symbol":"decimals"},"val":{"u32":7}},{"key":{"symbol":"enabled"},"val":{"bool":true}},{"key":{"symbol":"index"},"val":{"u32":1}},{"key":{"symbol":"l_factor"},"val":{"u32":5000000}},{"key":{"symbol":"max_util"},"val":{"u32":9500000}},{"key":{"symbol":"r_base"},"val":{"u32":100000}},{"key":{"symbol":"r_one"},"val":{"u32":500000}},{"key":{"symbol":"r_three"},"val":{"u32":15000000}},{"key":{"symbol":"r_two"},"val":{"u32":5000000}},{"key":{"symbol":"reactivity"},"val":{"u32":20}},{"key":{"symbol":"supply_cap"},"val":{"i128":"170141183460469231731687303715884105727"}},{"key":{"symbol":"util"},"val":{"u32":8000000}}]}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 3498430f44935fe532c8a3e27a1477384225161d19ea0ee4c26e5b4adedc7fe0
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/3498430f44935fe532c8a3e27a1477384225161d19ea0ee4c26e5b4adedc7fe0
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"set_reserve"}] = {"vec":[{"address":"CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ"},{"u32":1}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 016a40c83575fbfe906a1ee539c87c1ef8b4d84f0d5c93bb9189386034bf818b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/016a40c83575fbfe906a1ee539c87c1ef8b4d84f0d5c93bb9189386034bf818b
+📅 CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ - Success - Event: SetAuthorized (set_authorized), id: "CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH", sep0011_asset: "DELI26:GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N", authorize: true
+
+== DELI26: fund the backstop (join the comet LP) and open the pool
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4f8241df6e681792b3722c1dc5f2028bcfe1b5e2f6bc0070e9d876032bca4f03
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4f8241df6e681792b3722c1dc5f2028bcfe1b5e2f6bc0070e9d876032bca4f03
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: MintWithAmountOnly (mint), to: "GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY", sep0011_asset: "BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5", amount: "11000000000000"
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 2acbc7f6bf561a113d9a7d4749e43df5d865b0685e70deb6227958c66c253939
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/2acbc7f6bf561a113d9a7d4749e43df5d865b0685e70deb6227958c66c253939
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"POOL"},{"symbol":"join_pool"}] = {"map":[{"key":{"symbol":"caller"},"val":{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}},{"key":{"symbol":"token_amount_in"},"val":{"i128":"10000000000000"}},{"key":{"symbol":"token_in"},"val":{"address":"CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC"}}]}
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: [{"symbol":"approve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5"}] = {"vec":[{"i128":"11000000000000"},{"u32":6400000}]}
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5"}] = {"i128":"10000000000000"}
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"POOL"},{"symbol":"join_pool"}] = {"map":[{"key":{"symbol":"caller"},"val":{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}},{"key":{"symbol":"token_amount_in"},"val":{"i128":"500000000"}},{"key":{"symbol":"token_in"},"val":{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"}}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"approve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"vec":[{"i128":"550000000"},{"u32":6400000}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"i128":"500000000"}
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 184bea448d0951731d405d577500c3455c538de259ccc40e86f7b193c74d1b02
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/184bea448d0951731d405d577500c3455c538de259ccc40e86f7b193c74d1b02
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV"}] = {"i128":"1000000000"}
+📅 CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV - Success - Event: [{"symbol":"deposit"},{"address":"CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"i128":"1000000000"},{"i128":"1000000000"}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 8004e0b4238f70e708f0299b10c60ac0ecb08a88403a1a8ba3309c120eed3557
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/8004e0b4238f70e708f0299b10c60ac0ecb08a88403a1a8ba3309c120eed3557
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"set_status"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"u32":0}
+
+== DELI26: guard becomes pool admin
+ℹ️  Uploading contract WASM…
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e3de581ecea1f3898c7216c116204a156ccd13b724ee5a2c1e32c9ab362dc107
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e3de581ecea1f3898c7216c116204a156ccd13b724ee5a2c1e32c9ab362dc107
+ℹ️  Deploying contract using wasm hash 10086f6c12ce809006810cc5235a3d8cb7b5ee842aeaf3e19ca513c09735410d
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ae15bbf6673db2f275d6b7f702383ed1bdfd2266e035b596d14ad1ed44e5bbe9
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ae15bbf6673db2f275d6b7f702383ed1bdfd2266e035b596d14ad1ed44e5bbe9
+🔗 https://lab.stellar.org/r/testnet/contract/CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 9a727f269d6d2fcb4857fcdfecc9597bda3cfe7b3395d6ff3d33ea1a436fe511
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/9a727f269d6d2fcb4857fcdfecc9597bda3cfe7b3395d6ff3d33ea1a436fe511
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 79ded0196c7584840bb3425bc1fbe333d96563e31b275407e01a92ea89c451cf
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/79ded0196c7584840bb3425bc1fbe333d96563e31b275407e01a92ea89c451cf
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"set_admin"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"address":"CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 6dd6f8926fe260f91246dc13aa3df67799f4ef3962ed144c22b14ef74f027d55
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/6dd6f8926fe260f91246dc13aa3df67799f4ef3962ed144c22b14ef74f027d55
+
+== DELI26: issue to the borrower, authorize the liquidator, lender supplies USDC
+ℹ️  Signing transaction: 5c0e8aa13a3f58086fa8a25e884b655967a56bd35df6daa3c1ff06c924744cc9
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e38bc10d6928b6724c3230fb88208fc532ec6e88effa90bd2a46e8eb8a190939
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e38bc10d6928b6724c3230fb88208fc532ec6e88effa90bd2a46e8eb8a190939
+📅 CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ - Success - Event: SetAuthorized (set_authorized), id: "GDKQG6R7YK6WFCXX3YXOHL2MUS4RBM6WYCSP6KSSYELNY6TVPBVF7VAW", sep0011_asset: "DELI26:GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N", authorize: true
+ℹ️  Signing transaction: 3463f37c967ac219cdfa639b7f581a702585a132a3261ac740ae2fe8c5b70c45
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e0bc22ea8febdf4e08c04d8f498ba36cf32c93f96af4bfd93255bcf3e3040ce0
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e0bc22ea8febdf4e08c04d8f498ba36cf32c93f96af4bfd93255bcf3e3040ce0
+📅 CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ - Success - Event: SetAuthorized (set_authorized), id: "GDKGVUW6ESBWZRHHG7RWM26YYEVLGXPLADGVFVMBZF3M7SQU4KJQI33M", sep0011_asset: "DELI26:GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N", authorize: true
+ℹ️  Signing transaction: d9c1f6120473fa6253f0398fe8d5e91016b9e3322d98b675ffc792f6670c0eb9
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ba9203a5a4aeef0dc790b94b715887362af45c34ed6d3cdaf22e5881f0c9a9ab
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ba9203a5a4aeef0dc790b94b715887362af45c34ed6d3cdaf22e5881f0c9a9ab
+📅 CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ - Success - Event: MintWithAmountOnly (mint), to: "GDKQG6R7YK6WFCXX3YXOHL2MUS4RBM6WYCSP6KSSYELNY6TVPBVF7VAW", sep0011_asset: "DELI26:GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N", amount: "1000000000000"
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ee2073ca759c2475f1fcbeb7f248815773f7d3e6c9df82bf30ba127d0b45f072
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ee2073ca759c2475f1fcbeb7f248815773f7d3e6c9df82bf30ba127d0b45f072
+📅 CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH - Success - Event: [{"symbol":"supply"},{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"address":"GA4VD3E6S2LG2ZMW3OCBOSLEGFOMMXHP6L6VIPAS5SG4KLVN26ASTNYA"}] = {"vec":[{"i128":"9000000000"},{"i128":"9000000000"}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"transfer"},{"address":"GA4VD3E6S2LG2ZMW3OCBOSLEGFOMMXHP6L6VIPAS5SG4KLVN26ASTNYA"},{"address":"CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"i128":"9000000000"}
+
+== DELI26: done
+{
+  "code": "DELI26",
+  "name": "Corner Deli LLC revenue bond",
+  "guard": "CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4",
+  "pool": "CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH",
+  "nav_oracle": "CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY",
+  "rwa": "CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ",
+  "rwa_asset": "DELI26:GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N",
+  "issuer": "GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N",
+  "issuer_key": "deli26-issuer",
+  "borrower": "GDKQG6R7YK6WFCXX3YXOHL2MUS4RBM6WYCSP6KSSYELNY6TVPBVF7VAW",
+  "borrower_key": "deli26-borrower",
+  "lender": "GA4VD3E6S2LG2ZMW3OCBOSLEGFOMMXHP6L6VIPAS5SG4KLVN26ASTNYA"
+}
+
+== DEMO26: accounts
+✅ Key saved with alias demo26-issuer in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\demo26-issuer.toml"
+✅ Account demo26-issuer funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias demo26-borrower in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\demo26-borrower.toml"
+✅ Account demo26-borrower funded on "Test SDF Network ; September 2015"
+✅ Key saved with alias demo26-lender in "C:/Users/sl/.config/rwaguard\\stellar\\identity\\demo26-lender.toml"
+✅ Account demo26-lender funded on "Test SDF Network ; September 2015"
+ℹ️  Signing transaction: f31b111b4dea513f3f3198acb3d7890c9295246fa51ca4970387e1c8fff7f6e7
+ℹ️  Transaction hash is f31b111b4dea513f3f3198acb3d7890c9295246fa51ca4970387e1c8fff7f6e7
+🔗 https://stellar.expert/explorer/testnet/tx/f31b111b4dea513f3f3198acb3d7890c9295246fa51ca4970387e1c8fff7f6e7
+
+== DEMO26: issuer flags, then the Stellar Asset Contract
+ℹ️  Signing transaction: 144975635f184da466ec3fe2686959bcfd9389301ba40a70cd414021d31a1eb0
+
+== DEMO26: price feed (issuer NAV + Reflector USDC)
+ℹ️  Uploading contract WASM…
+ℹ️  Skipping install because wasm already installed
+ℹ️  Deploying contract using wasm hash 1078834dee102feedfebf18cb6b739412d200e19e42e3fec1887205ffaf5c046
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: b2f898e9e58e28f26172a37b182e461eb3311b7548cb374f78d3c446397c435f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b2f898e9e58e28f26172a37b182e461eb3311b7548cb374f78d3c446397c435f
+🔗 https://lab.stellar.org/r/testnet/contract/CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: d3a51ea214e00515c6f86e3dc36dbedb9e1801d16defca91e5b8f112c25f5355
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/d3a51ea214e00515c6f86e3dc36dbedb9e1801d16defca91e5b8f112c25f5355
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c59aeab911b234eb78a96d97b99fb0e6affb360d79000a9be26a2f5cc65c6946
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c59aeab911b234eb78a96d97b99fb0e6affb360d79000a9be26a2f5cc65c6946
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 952c1cb78eeeee397cc7c42cdadb39ba09f82621bbb99d4a0bb19301d15a29ee
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/952c1cb78eeeee397cc7c42cdadb39ba09f82621bbb99d4a0bb19301d15a29ee
+📅 CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2 - Success - Event: NavPublished (nav_published), asset: "CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF", nav: "10000000"
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 9f4ebbaf4b5c39c330771f55bf3520a85271ba943208668cd518be6241de5505
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/9f4ebbaf4b5c39c330771f55bf3520a85271ba943208668cd518be6241de5505
+
+== DEMO26: Blend pool
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 8619247c7829b9558387b0fa965aacc611eff686b4567ea9be393f7b7039385f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/8619247c7829b9558387b0fa965aacc611eff686b4567ea9be393f7b7039385f
+📅 CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB - Success - Event: [{"symbol":"deploy"}] = {"address":"CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 1046b97a22ca38817685ce9c5d8c3b1a9aa4d427916112b70b90f8952612b120
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/1046b97a22ca38817685ce9c5d8c3b1a9aa4d427916112b70b90f8952612b120
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"queue_set_reserve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"map":[{"key":{"symbol":"c_factor"},"val":{"u32":9500000}},{"key":{"symbol":"decimals"},"val":{"u32":7}},{"key":{"symbol":"enabled"},"val":{"bool":true}},{"key":{"symbol":"index"},"val":{"u32":0}},{"key":{"symbol":"l_factor"},"val":{"u32":9500000}},{"key":{"symbol":"max_util"},"val":{"u32":9500000}},{"key":{"symbol":"r_base"},"val":{"u32":100000}},{"key":{"symbol":"r_one"},"val":{"u32":500000}},{"key":{"symbol":"r_three"},"val":{"u32":15000000}},{"key":{"symbol":"r_two"},"val":{"u32":5000000}},{"key":{"symbol":"reactivity"},"val":{"u32":20}},{"key":{"symbol":"supply_cap"},"val":{"i128":"170141183460469231731687303715884105727"}},{"key":{"symbol":"util"},"val":{"u32":8000000}}]}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: de1b7f55066ba1dd1eac338a850ccaebc83ca552fcd125504cd2c8d983e06d93
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/de1b7f55066ba1dd1eac338a850ccaebc83ca552fcd125504cd2c8d983e06d93
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"set_reserve"}] = {"vec":[{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"u32":0}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: a327b78a50c487a3803668f0eb26df074f5db31cc5c0989b304257c76bb4a1b7
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/a327b78a50c487a3803668f0eb26df074f5db31cc5c0989b304257c76bb4a1b7
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"queue_set_reserve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"address":"CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF"},{"map":[{"key":{"symbol":"c_factor"},"val":{"u32":5000000}},{"key":{"symbol":"decimals"},"val":{"u32":7}},{"key":{"symbol":"enabled"},"val":{"bool":true}},{"key":{"symbol":"index"},"val":{"u32":1}},{"key":{"symbol":"l_factor"},"val":{"u32":5000000}},{"key":{"symbol":"max_util"},"val":{"u32":9500000}},{"key":{"symbol":"r_base"},"val":{"u32":100000}},{"key":{"symbol":"r_one"},"val":{"u32":500000}},{"key":{"symbol":"r_three"},"val":{"u32":15000000}},{"key":{"symbol":"r_two"},"val":{"u32":5000000}},{"key":{"symbol":"reactivity"},"val":{"u32":20}},{"key":{"symbol":"supply_cap"},"val":{"i128":"170141183460469231731687303715884105727"}},{"key":{"symbol":"util"},"val":{"u32":8000000}}]}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 542123c3ea8067f9f6e9eca2dca2800914654aadef173be298163e0c45553714
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/542123c3ea8067f9f6e9eca2dca2800914654aadef173be298163e0c45553714
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"set_reserve"}] = {"vec":[{"address":"CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF"},{"u32":1}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 52dce26f9cddcdd08ae6e57661b611cb22826089b8364eec616dd25b8f9d73c3
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/52dce26f9cddcdd08ae6e57661b611cb22826089b8364eec616dd25b8f9d73c3
+📅 CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF - Success - Event: SetAuthorized (set_authorized), id: "CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S", sep0011_asset: "DEMO26:GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ", authorize: true
+
+== DEMO26: fund the backstop (join the comet LP) and open the pool
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e477472b7a440de920f94e4abcbb59d2f0a58dbb5a88cfbf03f2423a94f8162c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e477472b7a440de920f94e4abcbb59d2f0a58dbb5a88cfbf03f2423a94f8162c
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: MintWithAmountOnly (mint), to: "GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY", sep0011_asset: "BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5", amount: "11000000000000"
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: dbeb7446ecfad1b33732cbeef740d3da8ddf0c10105331f1db1c83531fd81fec
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/dbeb7446ecfad1b33732cbeef740d3da8ddf0c10105331f1db1c83531fd81fec
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"POOL"},{"symbol":"join_pool"}] = {"map":[{"key":{"symbol":"caller"},"val":{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}},{"key":{"symbol":"token_amount_in"},"val":{"i128":"10000000000000"}},{"key":{"symbol":"token_in"},"val":{"address":"CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC"}}]}
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: [{"symbol":"approve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5"}] = {"vec":[{"i128":"11000000000000"},{"u32":6400000}]}
+📅 CDRC7UHVODBQZF2UPJHSQKEEO4FWCARROTHTI44MMY3YAZ5FLIQL4OVC - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"BLND:GCTKIZU7QDM4CVUU3OQAPVWJYUAIZ2ELCUEXIKQ3HH2RPGWHJ2N2NRO5"}] = {"i128":"10000000000000"}
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"POOL"},{"symbol":"join_pool"}] = {"map":[{"key":{"symbol":"caller"},"val":{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}},{"key":{"symbol":"token_amount_in"},"val":{"i128":"500000000"}},{"key":{"symbol":"token_in"},"val":{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"}}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"approve"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"vec":[{"i128":"550000000"},{"u32":6400000}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"i128":"500000000"}
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 91b808f5c6193b32946300a8db8377c4f5ef0280a71fc31edca3ea0117f210be
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/91b808f5c6193b32946300a8db8377c4f5ef0280a71fc31edca3ea0117f210be
+📅 CB3QHTJM3PQDSGZHXEISWATBQXGO4LH4AFOMGWTOHDBQAEIH25YBBGPA - Success - Event: [{"symbol":"transfer"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"},{"address":"CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV"}] = {"i128":"1000000000"}
+📅 CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV - Success - Event: [{"symbol":"deposit"},{"address":"CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"vec":[{"i128":"1000000000"},{"i128":"1000000000"}]}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: a91df5825d9ab3e3a4687f3dae30fea52591167418ce05a2b2bd99974815066f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/a91df5825d9ab3e3a4687f3dae30fea52591167418ce05a2b2bd99974815066f
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"set_status"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"u32":0}
+
+== DEMO26: guard becomes pool admin
+ℹ️  Uploading contract WASM…
+ℹ️  Skipping install because wasm already installed
+ℹ️  Deploying contract using wasm hash 10086f6c12ce809006810cc5235a3d8cb7b5ee842aeaf3e19ca513c09735410d
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: dfc0eded36eb6de9d37c1dfc7fc9d469bad3110edada6517caabd72514cd46dd
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/dfc0eded36eb6de9d37c1dfc7fc9d469bad3110edada6517caabd72514cd46dd
+🔗 https://lab.stellar.org/r/testnet/contract/CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3
+✅ Deployed!
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4682742c70fa5ac2b48a636a1a3c024bf865973c8c0f571f411bf951732575c9
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4682742c70fa5ac2b48a636a1a3c024bf865973c8c0f571f411bf951732575c9
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 1154f20de4aa92046b15fbce437291722f180818fae2fcaba9dcfaaf2b366675
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/1154f20de4aa92046b15fbce437291722f180818fae2fcaba9dcfaaf2b366675
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"set_admin"},{"address":"GBEY7NSXCKK2DMQBTTQYF6JPQR5VBBTQP4UQMAEBKOKM6GZEGWZILYPY"}] = {"address":"CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 71eabaad0711c766c11c9a0be139c3e6edc2779e184a90d70462c6a84b2d45ba
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/71eabaad0711c766c11c9a0be139c3e6edc2779e184a90d70462c6a84b2d45ba
+
+== DEMO26: issue to the borrower, authorize the liquidator, lender supplies USDC
+ℹ️  Signing transaction: 330b6d54857214c86199001ac6e9aafe31240178cdc7cca4c3fd9699f2374a28
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ea8b6ca3cfcd0ce0e353c91006d80eb0d97d3ecd054fc2920e2ca6b8dfa45031
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ea8b6ca3cfcd0ce0e353c91006d80eb0d97d3ecd054fc2920e2ca6b8dfa45031
+📅 CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF - Success - Event: SetAuthorized (set_authorized), id: "GBY4VYT7JFHWMEIOWHB4GV6RG7UAOFTSRTWFWIWCDAHGJWAOIWVLIZKC", sep0011_asset: "DEMO26:GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ", authorize: true
+ℹ️  Signing transaction: 80eb22067cf53bbd9c9814a2c31b5dd762de6ddb193b5f8012ee37a60c0aa665
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 91655258f1f75af1cae3e2f4969d671f9a10d57f5db436ae5d139aa8cb91a187
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/91655258f1f75af1cae3e2f4969d671f9a10d57f5db436ae5d139aa8cb91a187
+📅 CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF - Success - Event: SetAuthorized (set_authorized), id: "GDKGVUW6ESBWZRHHG7RWM26YYEVLGXPLADGVFVMBZF3M7SQU4KJQI33M", sep0011_asset: "DEMO26:GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ", authorize: true
+ℹ️  Signing transaction: f6e71dccbf3de1b196c7611a54f8264f31de7c0dd58461c6acc08910e44bb797
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c89aa4da8e65b7e3596021818e4029b6fc13a51a6dd70436b1c28b884884126c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c89aa4da8e65b7e3596021818e4029b6fc13a51a6dd70436b1c28b884884126c
+📅 CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF - Success - Event: MintWithAmountOnly (mint), to: "GBY4VYT7JFHWMEIOWHB4GV6RG7UAOFTSRTWFWIWCDAHGJWAOIWVLIZKC", sep0011_asset: "DEMO26:GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ", amount: "100000000000"
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 02ab6e8c2928098f75b24637c6d6bbe6eb4d6676f3b2e1cffe64ab780700b88c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/02ab6e8c2928098f75b24637c6d6bbe6eb4d6676f3b2e1cffe64ab780700b88c
+📅 CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S - Success - Event: [{"symbol":"supply"},{"address":"CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"},{"address":"GAJMP6U526WJNOSU4Z6VVKHOPPT2FVDOHRQWGHT5QICPHTHPID4TGHUT"}] = {"vec":[{"i128":"9000000000"},{"i128":"9000000000"}]}
+📅 CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU - Success - Event: [{"symbol":"transfer"},{"address":"GAJMP6U526WJNOSU4Z6VVKHOPPT2FVDOHRQWGHT5QICPHTHPID4TGHUT"},{"address":"CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S"},{"string":"USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56"}] = {"i128":"9000000000"}
+
+== DEMO26: done
+{
+  "code": "DEMO26",
+  "name": "Demo test bond (not a real business)",
+  "guard": "CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3",
+  "pool": "CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S",
+  "nav_oracle": "CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2",
+  "rwa": "CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF",
+  "rwa_asset": "DEMO26:GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ",
+  "issuer": "GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ",
+  "issuer_key": "demo26-issuer",
+  "borrower": "GBY4VYT7JFHWMEIOWHB4GV6RG7UAOFTSRTWFWIWCDAHGJWAOIWVLIZKC",
+  "borrower_key": "demo26-borrower",
+  "lender": "GAJMP6U526WJNOSU4Z6VVKHOPPT2FVDOHRQWGHT5QICPHTHPID4TGHUT"
+}
+
+== Keeper first run
+DELI26 issuer flags (Horizon): required=true revocable=true clawback=true
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: aad1e8261f803981bbce9ae8092f9a8010a40a51939bdd915859f2acb70666d4
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/aad1e8261f803981bbce9ae8092f9a8010a40a51939bdd915859f2acb70666d4
+📅 CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4 - Success - Event: IssuerAttested (issuer_attested), auth_required: true, auth_revocable: true, clawback_enabled: true
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 05f2841224b09ce279ac73040943cfb8685f436957bce7eede11e81bec96b6d4
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/05f2841224b09ce279ac73040943cfb8685f436957bce7eede11e81bec96b6d4
+📅 CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY - Success - Event: NavPublished (nav_published), asset: "CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ", nav: "10000000"
+DELI26 NAV published: 10000000
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+DELI26 status: {"risk":{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":0,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":0}
+DEMO26 issuer flags (Horizon): required=true revocable=true clawback=true
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: b2f879c3b0781b76f34a27cec58dd4fa484060f672bd74599fc501503d2f0942
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b2f879c3b0781b76f34a27cec58dd4fa484060f672bd74599fc501503d2f0942
+📅 CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3 - Success - Event: IssuerAttested (issuer_attested), auth_required: true, auth_revocable: true, clawback_enabled: true
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: fb5968a2919db7d326233401ba3c31188c82278d24e7445013b01fa061d869a2
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/fb5968a2919db7d326233401ba3c31188c82278d24e7445013b01fa061d869a2
+📅 CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2 - Success - Event: NavPublished (nav_published), asset: "CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF", nav: "10000000"
+DEMO26 NAV published: 10000000
+ℹ️  Simulation identified as read-only. Send by rerunning with `--send=yes`.
+DEMO26 status: {"risk":{"flags":{"attested_at":1797846731,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":0,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":0}

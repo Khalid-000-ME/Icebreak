@@ -13,6 +13,19 @@ import {
 import dep from "../../deployments/testnet.json";
 
 export const D = dep;
+
+/** One guarded market: deployments/markets/<CODE>.json, written by scripts/add_market.sh. */
+export interface Market {
+  code: string; name: string; guard: string; pool: string; nav_oracle: string; rwa: string;
+  rwa_asset: string; issuer: string; borrower: string; lender: string;
+}
+const files = import.meta.glob<Market>("../../deployments/markets/*.json", { eager: true, import: "default" });
+export const MARKETS: Market[] = Object.values(files).sort((a, b) => a.code.localeCompare(b.code));
+/** Market chosen with ?m=CODE, else the first (DELI26). */
+export function currentMarket(): Market {
+  const want = new URLSearchParams(location.search).get("m");
+  return MARKETS.find((m) => m.code === want) ?? MARKETS[0];
+}
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 export const server = new rpc.Server(RPC_URL);
@@ -60,7 +73,7 @@ export interface Snapshot {
   usdc: ReserveView;
   rwa: ReserveView;
   poolRwaBalance: bigint;
-  deli: PositionView;
+  borrower: PositionView;
 }
 
 export interface ReserveView {
@@ -91,24 +104,24 @@ function reserve(r: any): ReserveView {
   };
 }
 
-export async function snapshot(): Promise<Snapshot> {
+export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
   const [cfg, admin, risk, gcfg, rwaPrice, usdcPrice, terms, rU, rR, bal, pos] = await Promise.all([
-    read(D.pool, "get_config"),
-    read<string>(D.pool, "get_admin"),
-    read<Risk>(D.guard, "risk"),
-    read(D.guard, "config"),
-    read(D.nav_oracle, "lastprice", stellarAsset(D.rwa)),
-    read(D.nav_oracle, "lastprice", stellarAsset(D.usdc)),
-    read(D.nav_oracle, "terms", addr(D.rwa)),
-    read(D.pool, "get_reserve", addr(D.usdc)),
-    read(D.pool, "get_reserve", addr(D.rwa)),
-    read<bigint>(D.rwa, "balance", addr(D.pool)),
-    read(D.pool, "get_positions", addr(D.deli)),
+    read(M.pool, "get_config"),
+    read<string>(M.pool, "get_admin"),
+    read<Risk>(M.guard, "risk"),
+    read(M.guard, "config"),
+    read(M.nav_oracle, "lastprice", stellarAsset(M.rwa)),
+    read(M.nav_oracle, "lastprice", stellarAsset(D.usdc)),
+    read(M.nav_oracle, "terms", addr(M.rwa)),
+    read(M.pool, "get_reserve", addr(D.usdc)),
+    read(M.pool, "get_reserve", addr(M.rwa)),
+    read<bigint>(M.rwa, "balance", addr(M.pool)),
+    read(M.pool, "get_positions", addr(M.borrower)),
   ]);
   const usdc = reserve(rU);
   const rwa = reserve(rR);
 
-  // Deli's position, converted from Blend b/d tokens with the reserves' rates.
+  // The borrower's position, converted from Blend b/d tokens with the reserves' rates.
   const bTok = BigInt(pos.collateral?.[rwa.index] ?? pos.collateral?.get?.(rwa.index) ?? 0);
   const dTok = BigInt(pos.liabilities?.[usdc.index] ?? pos.liabilities?.get?.(usdc.index) ?? 0);
   const collateralRwa = Number((bTok * BigInt(rR.data.b_rate)) / S12) / S7;
@@ -131,7 +144,7 @@ export async function snapshot(): Promise<Snapshot> {
     usdc,
     rwa,
     poolRwaBalance: bal,
-    deli: {
+    borrower: {
       collateralRwa,
       debtUsdc,
       collateralValue,
@@ -143,20 +156,11 @@ export async function snapshot(): Promise<Snapshot> {
 
 // ---------- events ----------
 
-export interface ChainEvent {
-  ledger: number;
-  at: string;
-  tx: string;
-  contract: string;
-  kind: string;
-  detail: string;
-}
-
 const GUARD_KINDS: Record<string, string> = {
-  status: "Pool status changed",
-  issuer: "Issuer flags attested",
-  liq_start: "Liquidation started",
-  liq_fill: "Liquidation filled",
+  status_changed: "Pool status changed",
+  issuer_attested: "Issuer flags attested",
+  liquidation_started: "Liquidation started",
+  liquidation_filled: "Liquidation filled",
 };
 const SAC_KINDS: Record<string, string> = {
   set_authorized: "Issuer authorization",
@@ -173,66 +177,102 @@ const STATUS_NAME: Record<number, string> = {
   6: "setup",
 };
 export const statusName = (s: number) => STATUS_NAME[s] ?? `status ${s}`;
+const ISSUER_ACTIONS = ["set_authorized", "clawback", "mint", "nav_published"];
 
-function describe(contract: string, topic: any[], value: any): { kind: string; detail: string } | null {
+export interface ChainEvent {
+  ledger: number;
+  at: string;
+  tx: string;
+  contract: string;
+  market: string;
+  name: string; // raw event name
+  kind: string;
+  detail: string;
+  /** Guard status change: seconds after the issuer action that caused it, when the two are separate transactions. */
+  reactedIn?: number;
+}
+
+const short = (a: any) => (typeof a === "string" ? `${a.slice(0, 4)}…${a.slice(-4)}` : String(a));
+
+function describe(m: Market, contract: string, topic: any[], value: any): { kind: string; detail: string } | null {
   const t0 = String(topic[0]);
-  const short = (a: any) => (typeof a === "string" ? `${a.slice(0, 4)}…${a.slice(-4)}` : String(a));
-  if (contract === D.guard) {
-    if (!GUARD_KINDS[t0]) return null;
-    if (t0 === "status") {
-      const [b, a, score] = value as any[];
-      return { kind: GUARD_KINDS[t0], detail: `${statusName(Number(b))} → ${statusName(Number(a))} (risk ${score})` };
-    }
-    if (t0 === "issuer")
+  if (contract === m.guard) {
+    if (t0 === "status_changed")
+      return {
+        kind: GUARD_KINDS[t0],
+        detail: `${statusName(Number(value.before))} → ${statusName(Number(value.after))} (risk ${value.score})`,
+      };
+    if (t0 === "issuer_attested")
       return {
         kind: GUARD_KINDS[t0],
         detail: `required=${value.auth_required} revocable=${value.auth_revocable} clawback=${value.clawback_enabled}`,
       };
-    return { kind: GUARD_KINDS[t0], detail: topic.slice(1).map(short).join(" ") };
+    if (t0 === "liquidation_started") return { kind: GUARD_KINDS[t0], detail: `borrower ${short(topic[1])}` };
+    if (t0 === "liquidation_filled")
+      return {
+        kind: GUARD_KINDS[t0],
+        detail: `${(Number(value.seized) / S7).toLocaleString()} ${m.code} to ${short(topic[1])} · borrower ${short(topic[2])}`,
+      };
+    return null;
   }
-  if (contract === D.nav_oracle && t0 === "nav")
-    return { kind: "NAV published", detail: `${(Number(value) / S7).toFixed(2)} USD` };
-  if (contract === D.rwa && SAC_KINDS[t0]) {
-    const target = topic.slice(1).find((x) => typeof x === "string" && !x.includes(":"));
-    const who = target === D.pool ? "pool" : short(target);
-    if (t0 === "set_authorized")
-      return { kind: value ? "Issuer unfroze" : "Issuer froze", detail: who };
-    return { kind: SAC_KINDS[t0], detail: `${(Number(value) / S7).toLocaleString()} DELI26 · ${who}` };
+  if (contract === m.nav_oracle && t0 === "nav_published")
+    return { kind: "NAV published", detail: `${(Number(value.nav) / S7).toFixed(2)} USD` };
+  if (contract === m.rwa && SAC_KINDS[t0]) {
+    const target = topic.slice(1).find((x) => typeof x === "string" && !x.includes(":") && x !== m.issuer);
+    const who = target === m.pool ? "pool" : short(target);
+    if (t0 === "set_authorized") return { kind: value ? "Issuer unfroze" : "Issuer froze", detail: who };
+    return { kind: SAC_KINDS[t0], detail: `${(Number(value) / S7).toLocaleString()} ${m.code} · ${who}` };
   }
   return null;
 }
 
+/** Every market's events since deployment, newest first. */
 export async function events(): Promise<ChainEvent[]> {
   // RPC keeps a limited window of events; start at the oldest ledger it still has.
   const health = await server.getHealth();
   let start = Math.max(health.oldestLedger, D.start_ledger);
+  const owner = new Map<string, Market>();
+  for (const m of MARKETS) for (const c of [m.guard, m.nav_oracle, m.rwa]) owner.set(c, m);
+  const filters = [{ type: "contract" as const, contractIds: [...owner.keys()] }];
   const out: ChainEvent[] = [];
-  const ids = [D.guard, D.nav_oracle, D.rwa];
   let cursor: string | undefined;
   // RPC scans a bounded ledger range per request, so keep paging until the cursor stops moving.
   for (let page = 0; page < 60; page++) {
     let res: rpc.Api.GetEventsResponse;
     try {
       res = await server.getEvents(
-        cursor
-          ? { cursor, filters: [{ type: "contract", contractIds: ids }], limit: 200 }
-          : { startLedger: start, filters: [{ type: "contract", contractIds: ids }], limit: 200 },
+        cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 },
       );
     } catch (e: any) {
-      const m = /range:\s*(\d+)\s*-\s*(\d+)/.exec(String(e?.message ?? e));
-      if (m && !cursor) {
-        start = Number(m[1]);
+      const r = /range:\s*(\d+)\s*-\s*(\d+)/.exec(String(e?.message ?? e));
+      if (r && !cursor) {
+        start = Number(r[1]);
         continue;
       }
       throw e;
     }
     for (const ev of res.events) {
       const contract = ev.contractId?.toString() ?? "";
-      const d = describe(contract, ev.topic.map((t) => scValToNative(t)), scValToNative(ev.value));
-      if (d) out.push({ ledger: ev.ledger, at: ev.ledgerClosedAt, tx: ev.txHash, contract, ...d });
+      const m = owner.get(contract);
+      if (!m) continue;
+      const topic = ev.topic.map((t) => scValToNative(t));
+      const d = describe(m, contract, topic, scValToNative(ev.value));
+      if (d)
+        out.push({ ledger: ev.ledger, at: ev.ledgerClosedAt, tx: ev.txHash, contract, market: m.code, name: String(topic[0]), ...d });
     }
     if (!res.cursor || res.cursor === cursor) break;
     cursor = res.cursor;
+  }
+  // Reaction time: a status change in a later transaction than the issuer action before it
+  // (the watcher's or keeper's sync, not a script that syncs in the same breath).
+  const last = new Map<string, ChainEvent>();
+  for (const e of out) {
+    if (ISSUER_ACTIONS.includes(e.name)) last.set(e.market, e);
+    else if (e.name === "status_changed") {
+      const t = last.get(e.market);
+      if (t && t.tx !== e.tx) e.reactedIn = (Date.parse(e.at) - Date.parse(t.at)) / 1000;
+      last.delete(e.market);
+    }
   }
   return out.reverse();
 }

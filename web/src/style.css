@@ -106,3 +106,7 @@ dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
 .flow { font-family: var(--mono); font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; overflow-x: auto; white-space: pre; line-height: 1.6; }
 .logos { display: flex; flex-wrap: wrap; gap: 10px; }
 .logos span { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--ink-2); }
+
+.tabs { display: flex; gap: 6px; }
+.tab { padding: 5px 12px; border: 1px solid var(--line, #d0d5dd); border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; color: inherit; }
+.tab.on { background: var(--ink, #101828); color: #fff; border-color: transparent; }

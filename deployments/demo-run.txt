@@ -1,34 +1,34 @@
 
-== Deli posts 1,000 DELI26 and borrows 400 USDC
-tx 8308c8541201d8f74f06ccd05f6ebeae03fdba979b327eb77c9ee816afdc0fc6
+== DELI26 borrower posts 1000 DELI26 and borrows 400 USDC
+tx ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a
 {"collateral":{"1":"10000000000"},"liabilities":{"0":"4000000000"},"supply":{}}
 
 == Risk
-{"flags":{"attested_at":1797802781,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":15,"nav_stale":false,"score":65,"shortfall":"0"}
+{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":335,"nav_stale":false,"score":65,"shortfall":"0"}
 
 == Issuer freezes the pool's DELI26, guard syncs
-tx 7f4cb3cfaa3dab1653b1661fbd1c0a6319bef16827e86a299347ea0b3ece6f57
-tx 66248640ba424ade2d999fa0c8a107e5818a9f2a9fe5ac30a144450e0cab7958
-{"risk":{"flags":{"attested_at":1797802781,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":true,"liquidity_score":0,"nav":"10000000","nav_age":35,"nav_stale":false,"score":100,"shortfall":"0"},"status_after":4,"status_before":0}
+tx c935f3be9c66e138fa9bce269fd06b25ca7d1553dc8420095a5ccbf3a30d8bc2
+tx af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952
+{"risk":{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":true,"liquidity_score":0,"nav":"10000000","nav_age":355,"nav_stale":false,"score":100,"shortfall":"0"},"status_after":4,"status_before":0}
 
-== Deli borrows 50 more USDC (inside its 500 limit): refused, Blend InvalidPoolStatus #1206
+== Borrower borrows 50 more USDC (inside its limit): refused, Blend InvalidPoolStatus #1206
 ❌ error: transaction simulation failed: HostError: Error(Contract, #1206)
 
 == Issuer unfreezes, guard syncs
-tx 8151fd98c86eb831badd17be9cdb34467b89419689c7a330a049bea07c38226c
-tx bd4962023755f796dfe51b3b06e9f45979ff4a2dc1266825ef5bba7ae425c070
-{"risk":{"flags":{"attested_at":1797802781,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":55,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":4}
+tx 254876c43844519e6f69699394aa607ad7a5e9636dbfa49fc0acf52e44288206
+tx 85ca46aad111ab6dd66902186567beef48f3f0f4ebedb806b3a6fc06cf882149
+{"risk":{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":375,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":0}
 
 == Same 50 USDC borrow now succeeds
-tx 9f89f72e2015646b310a3241833d2c03c2404db4e42577cd2cdd0a40f86a5b08
+tx 8ac0fb23f372aadf90a6fcedca87f403c1c634de789536ed0cbbd71076ac50ea
 {"collateral":{"1":"10000000000"},"liabilities":{"0":"4499999971"},"supply":{}}
 
 == Issuer claws 100 DELI26 back out of the pool, guard syncs
-tx 0837f3888c7c6b8af79f6be559cab033c2d6295c260cf9958df4ed03154c9cf9
-tx c49392ba589c97cab3ac50193cd849d5999e40298fe5b5825695c4a3edf5ca1a
-{"risk":{"flags":{"attested_at":1797802781,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":85,"nav_stale":false,"score":100,"shortfall":"1000000000"},"status_after":4,"status_bef
+tx 474b563067c786706129d2480ea713e9303c39f52c6c627f6264bc138bfdbc5f
+tx 91a9205a717926182f6fc0b8baf8f5e3cea44cd117167b9dd94dfc19c06b3cb5
+{"risk":{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":405,"nav_stale":false,"score":100,"shortfall":"1000000000"},"status_after":4,"status_before":4}
 
 == Issuer restores the 100 DELI26 to the pool, guard syncs
-tx c8c2350d600caede7566d2fdf8e1a441bc58637da6b7a2a4ef1e24b2df420e62
-tx 4ce1a9ae3cc912240b2c8bfd51cad72cbff017f21cdcd370c2a4f6a3027d3cc7
-{"risk":{"flags":{"attested_at":1797802781,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":100,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":4}
+tx b60f1f0acf2d9aced13c72108bf78137feaa6a90323f38428c6b76fa0e3d74b1
+tx d8e69f2dbd82355f42856d4d1438d17cc1b6b40e621b083720b40c07bbd4fa74
+{"risk":{"flags":{"attested_at":1797846706,"auth_required":true,"auth_revocable":true,"clawback_enabled":true},"frozen":false,"liquidity_score":0,"nav":"10000000","nav_age":425,"nav_stale":false,"score":65,"shortfall":"0"},"status_after":0,"status_before":4}

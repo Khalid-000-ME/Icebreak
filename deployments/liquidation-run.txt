@@ -1,0 +1,12 @@
+
+== DEMO26 borrower posts 200 DEMO26 and borrows 90 USDC
+tx 88fb52d14a68b26538700995db2b110c43a1947e8c72601394a5412fdb9e21c8
+{"collateral":{"1":"2000000000"},"liabilities":{"0":"900000000"},"supply":{}}
+
+== Issuer publishes NAV 0.50
+tx f92eae76ee0ffae5027553f7a00cddd9cb5abf8c395d80c2203990de136d43dc
+
+== Liquidator opens the auction through the guard
+tx da23d8a23ba68b35268ecd008e13069c98421318a1fad14b7fd9b4981a4d7987
+6364659
+auction opened at ledger 6364658; waiting 200 ledgers (~17 min)

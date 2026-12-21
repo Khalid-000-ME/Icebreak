@@ -1,11 +1,16 @@
-import { D, snapshot, statusName, Snapshot } from "./chain";
+import { D, MARKETS, currentMarket, snapshot, statusName, Snapshot } from "./chain";
 import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "./layout";
 
+const M = currentMarket();
 const page = layout("dashboard.html");
+const tabs = MARKETS.map(
+  (m) => `<a class="tab ${m.code === M.code ? "on" : ""}" href="?m=${m.code}">${m.code}</a>`,
+).join("");
 page.innerHTML = `
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
     <div><h1>Dashboard</h1>
-    <p class="lede" style="margin:0">The DELI26 lending pool and what the guard sees, read live from testnet.</p></div>
+    <p class="lede" style="margin:0"><strong>${M.code}</strong>, ${M.name}: its lending pool and what its guard sees, read live from testnet.</p>
+    <div class="tabs" style="margin-top:12px">${tabs}</div></div>
     <div class="updated" id="updated"></div>
   </div>
   <div id="body" style="margin-top:24px"><div class="loading">Reading the contracts…</div></div>`;
@@ -34,11 +39,11 @@ function render(s: Snapshot) {
   const now = Math.floor(Date.now() / 1000);
   const held = Number(s.poolRwaBalance) / 1e7;
   const expected = s.rwa.supplied - s.rwa.borrowed;
-  const h = s.deli.health;
+  const h = s.borrower.health;
   const healthCls = h === null ? "ok" : h >= 1.1 ? "ok" : h >= 1 ? "warn" : "bad";
   const parts = riskParts(s);
   const sum = Math.min(100, parts.reduce((a, p) => a + p[1], 0));
-  const guardIsAdmin = s.admin === D.guard;
+  const guardIsAdmin = s.admin === M.guard;
 
   body.innerHTML = `
     <div class="grid g4">
@@ -50,9 +55,9 @@ function render(s: Snapshot) {
         <div class="s">pool goes on ice at 90, frozen at 100</div></div>
       <div class="card stat"><h3>Asset</h3><div><span class="pill ${s.risk.frozen ? "bad" : "ok"}">${
         s.risk.frozen ? "Frozen by issuer" : "Authorized"
-      }</span></div><div class="s">pool's DELI26 balance on the asset contract</div></div>
+      }</span></div><div class="s">pool's ${M.code} balance on the asset contract</div></div>
       <div class="card stat"><h3>Collateral check</h3><div><span class="pill ${Number(s.risk.shortfall) > 0 ? "bad" : "ok"}">${
-        Number(s.risk.shortfall) > 0 ? `Short ${num(Number(s.risk.shortfall) / 1e7, 2)} DELI26` : "Fully backed"
+        Number(s.risk.shortfall) > 0 ? `Short ${num(Number(s.risk.shortfall) / 1e7, 2)} ${M.code}` : "Fully backed"
       }</span></div><div class="s">${num(held, 2)} held vs ${num(expected, 2)} on Blend's books</div></div>
     </div>
 
@@ -74,21 +79,21 @@ function render(s: Snapshot) {
       </div>
 
       <div class="card">
-        <h2>Corner Deli's loan</h2>
+        <h2>Borrower's loan</h2>
         <dl class="kv">
-          <dt>Collateral</dt><dd>${num(s.deli.collateralRwa, 2)} DELI26 ($${usd(s.deli.collateralValue)})</dd>
-          <dt>Borrow limit</dt><dd>$${usd(s.deli.borrowLimit)} (${num(s.rwa.cFactor * 100)}% of value)</dd>
-          <dt>Debt</dt><dd>${usd(s.deli.debtUsdc)} USDC</dd>
+          <dt>Collateral</dt><dd>${num(s.borrower.collateralRwa, 2)} ${M.code} ($${usd(s.borrower.collateralValue)})</dd>
+          <dt>Borrow limit</dt><dd>$${usd(s.borrower.borrowLimit)} (${num(s.rwa.cFactor * 100)}% of value)</dd>
+          <dt>Debt</dt><dd>${usd(s.borrower.debtUsdc)} USDC</dd>
           <dt>Health factor</dt><dd><span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>
             <span class="muted small">below 1.000 the loan can be liquidated</span></dd>
-          <dt>Borrower</dt><dd>${link("account", D.deli)}</dd>
+          <dt>Borrower</dt><dd>${link("account", M.borrower)}</dd>
         </dl>
         <div style="margin-top:16px">
           <div class="small muted" style="margin-bottom:6px">Limit used: ${num(
-            (s.deli.debtUsdc / Math.max(s.deli.borrowLimit, 1e-9)) * 100,
+            (s.borrower.debtUsdc / Math.max(s.borrower.borrowLimit, 1e-9)) * 100,
             1,
           )}%</div>
-          <div class="bar"><span style="width:${Math.min(100, (s.deli.debtUsdc / Math.max(s.deli.borrowLimit, 1e-9)) * 100)}%"></span></div>
+          <div class="bar"><span style="width:${Math.min(100, (s.borrower.debtUsdc / Math.max(s.borrower.borrowLimit, 1e-9)) * 100)}%"></span></div>
         </div>
       </div>
     </div>
@@ -99,7 +104,7 @@ function render(s: Snapshot) {
         <table>
           <thead><tr><th>Asset</th><th>Source</th><th class="num">Price</th><th class="num">Updated</th></tr></thead>
           <tbody>
-            <tr><td>DELI26</td><td>Issuer NAV</td><td class="num">$${usd(nav, 4)}</td>
+            <tr><td>${M.code}</td><td>Issuer NAV</td><td class="num">$${usd(nav, 4)}</td>
               <td class="num">${ago(Number(s.risk.nav_age))}</td></tr>
             <tr><td>USDC</td><td>Reflector</td><td class="num">$${usd(usdcPx, 4)}</td>
               <td class="num">${s.usdcPrice ? ago(now - Number(s.usdcPrice.timestamp)) : "-"}</td></tr>
@@ -113,7 +118,7 @@ function render(s: Snapshot) {
           <thead><tr><th>Reserve</th><th class="num">Supplied</th><th class="num">Borrowed</th><th class="num">Collateral factor</th></tr></thead>
           <tbody>
             <tr><td>USDC</td><td class="num">${usd(s.usdc.supplied)}</td><td class="num">${usd(s.usdc.borrowed)}</td><td class="num">${num(s.usdc.cFactor * 100)}%</td></tr>
-            <tr><td>DELI26</td><td class="num">${usd(s.rwa.supplied)}</td><td class="num">${usd(s.rwa.borrowed)}</td><td class="num">${num(s.rwa.cFactor * 100)}%</td></tr>
+            <tr><td>${M.code}</td><td class="num">${usd(s.rwa.supplied)}</td><td class="num">${usd(s.rwa.borrowed)}</td><td class="num">${num(s.rwa.cFactor * 100)}%</td></tr>
           </tbody>
         </table>
         <p class="small muted">USDC utilization ${num((s.usdc.borrowed / Math.max(s.usdc.supplied, 1e-9)) * 100, 1)}%.</p>
@@ -123,12 +128,12 @@ function render(s: Snapshot) {
     <div class="card" style="margin-top:16px">
       <h2>Contracts</h2>
       <dl class="kv">
-        <dt>Guard</dt><dd>${link("contract", D.guard, D.guard)} ${
+        <dt>Guard</dt><dd>${link("contract", M.guard, M.guard)} ${
           guardIsAdmin ? `<span class="pill ok">pool admin</span>` : `<span class="pill bad">not pool admin</span>`
         }</dd>
-        <dt>Blend pool</dt><dd>${link("contract", D.pool, D.pool)} <span class="muted small">status ${s.status} (${statusName(s.status)})</span></dd>
-        <dt>NAV oracle</dt><dd>${link("contract", D.nav_oracle, D.nav_oracle)}</dd>
-        <dt>DELI26</dt><dd>${link("contract", D.rwa, D.rwa)} <span class="muted small">${D.rwa_asset.split(":")[0]} issued by ${link("account", D.issuer)}</span></dd>
+        <dt>Blend pool</dt><dd>${link("contract", M.pool, M.pool)} <span class="muted small">status ${s.status} (${statusName(s.status)})</span></dd>
+        <dt>NAV oracle</dt><dd>${link("contract", M.nav_oracle, M.nav_oracle)}</dd>
+        <dt>${M.code}</dt><dd>${link("contract", M.rwa, M.rwa)} <span class="muted small">${M.rwa_asset.split(":")[0]} issued by ${link("account", M.issuer)}</span></dd>
         <dt>Reflector</dt><dd>${link("contract", D.reflector, D.reflector)}</dd>
       </dl>
     </div>`;

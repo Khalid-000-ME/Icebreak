@@ -1,0 +1,29 @@
+# AGENTS.md
+
+Guide for agents and contributors working on RWA Guard.
+
+## Layout
+- `contracts/guard`: Soroban contract that is the Blend pool's admin and sets its status from issuer state.
+- `contracts/nav_oracle`: SEP-40 price feed: issuer NAV for the bond, Reflector for USDC.
+- `wasm/`: Blend v2 and comet wasm exactly as installed on testnet (`sha256sum -c wasm/SHA256SUMS`).
+- `scripts/`: testnet deploy and operations (bash, Stellar CLI 30+). Markets: `scripts/markets/<CODE>.sh`.
+- `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.
+- `web/`: read-only Vite + TypeScript app over the live contracts.
+- `deployments/`: public contract IDs and run logs. No secrets.
+
+## Setup
+- Rust stable with `wasm32v1-none`, Stellar CLI, Node 22.
+- Keys live in `$HOME/.config/rwaguard` (set by `scripts/params.sh`). Never commit them, never put a secret in a file.
+
+## Commands
+- Tests: `cargo test --workspace` (runs against Blend's real wasm).
+- Build contracts: `stellar contract build`.
+- Deploy everything to testnet: `bash scripts/deploy.sh`; add a market: `bash scripts/add_market.sh <CODE>`.
+- Keeper (every market): `bash scripts/keeper.sh`. Watcher: `bash scripts/watcher.sh`.
+- Issuer actions: `bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]`.
+- Demos: `bash scripts/demo.sh DELI26`, `bash scripts/liquidation_demo.sh` (DEMO26).
+- Web: `cd web && npm ci && npm run dev`.
+
+## Rules
+- No mocks or simulated data in the product. Test doubles stay in `#[cfg(test)]`.
+- DELI26 NAV stays 1.00. DEMO26 is a labelled test bond and is the only one whose NAV moves in demos.

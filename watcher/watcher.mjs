@@ -1,0 +1,73 @@
+// Real-time watcher: reacts to issuer actions within seconds instead of waiting
+// for the 12-hour keeper. Every 5 s it reads new events from each market's
+// Stellar Asset Contract (set_authorized, clawback, mint touching the pool) and
+// NAV oracle (nav_published). On a match it calls that market's guard.sync,
+// which anyone may call: the watcher key has no special role.
+// Each reaction is appended to deployments/watcher-log.jsonl.
+//   WATCHER_SECRET=S... node watcher.mjs      (scripts/watcher.sh sets it)
+import { readFileSync, readdirSync, appendFileSync } from "node:fs";
+import { Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+
+const ROOT = new URL("../deployments/", import.meta.url);
+const server = new rpc.Server("https://soroban-testnet.stellar.org");
+const me = Keypair.fromSecret(process.env.WATCHER_SECRET ?? "");
+const markets = readdirSync(new URL("markets/", ROOT))
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(readFileSync(new URL(`markets/${f}`, ROOT), "utf8")));
+const byContract = new Map();
+for (const m of markets) { byContract.set(m.rwa, m); byContract.set(m.nav_oracle, m); }
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+function trigger(m, contract, topics) {
+  const name = String(topics[0]);
+  if (contract === m.nav_oracle) return name === "nav_published" ? "nav_published" : null;
+  if (["set_authorized", "clawback", "mint"].includes(name) && topics.includes(m.pool)) return name;
+  return null;
+}
+
+async function sync(m) {
+  const acct = await server.getAccount(me.publicKey());
+  let tx = new TransactionBuilder(acct, { fee: "1000000", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(m.guard).call("sync")).setTimeout(60).build();
+  tx = await server.prepareTransaction(tx);
+  tx.sign(me);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") throw new Error(`send failed: ${JSON.stringify(sent.errorResult)}`);
+  const res = await server.pollTransaction(sent.hash, { attempts: 30 });
+  if (res.status !== "SUCCESS") throw new Error(`sync ${sent.hash} ${res.status}`);
+  const out = scValToNative(res.returnValue);
+  return { hash: sent.hash, ledger: res.ledger, closedAt: Number(res.createdAt), out };
+}
+
+let cursor;
+let start = (await server.getLatestLedger()).sequence;
+log(`watching ${markets.map((m) => m.code).join(", ")} from ledger ${start} as ${me.publicKey()}`);
+for (;;) {
+  try {
+    const filters = [{ type: "contract", contractIds: [...byContract.keys()] }];
+    const res = await server.getEvents(cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 });
+    cursor = res.cursor ?? cursor;
+    const due = new Map(); // market code -> first triggering event this round
+    for (const ev of res.events) {
+      const contract = ev.contractId?.toString() ?? "";
+      const m = byContract.get(contract);
+      const why = m && trigger(m, contract, ev.topic.map((t) => scValToNative(t)));
+      if (why && !due.has(m.code)) due.set(m.code, { m, why, ev });
+    }
+    for (const { m, why, ev } of due.values()) {
+      log(`${m.code}: ${why} in ${ev.txHash} (ledger ${ev.ledger}), syncing`);
+      const s = await sync(m);
+      const latency = s.closedAt - Date.parse(ev.ledgerClosedAt) / 1000;
+      const row = {
+        market: m.code, trigger: why, trigger_tx: ev.txHash, trigger_ledger: ev.ledger,
+        sync_tx: s.hash, sync_ledger: s.ledger, status_before: s.out.status_before,
+        status_after: s.out.status_after, latency_s: latency,
+      };
+      appendFileSync(new URL("watcher-log.jsonl", ROOT), JSON.stringify(row) + "\n");
+      log(`${m.code}: pool status ${row.status_before} -> ${row.status_after}, ${latency}s after the ${why}`);
+    }
+  } catch (e) {
+    log("error:", e?.message ?? e);
+  }
+  await new Promise((r) => setTimeout(r, 5000));
+}

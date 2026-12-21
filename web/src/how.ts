@@ -1,4 +1,6 @@
-import { D } from "./chain";
+import { MARKETS } from "./chain";
+
+const D = MARKETS.find((m) => m.code === "DELI26") ?? MARKETS[0];
 import { layout, link } from "./layout";
 
 const page = layout("how.html");
@@ -28,6 +30,10 @@ page.innerHTML = `
       at a 50% factor; USDC is lent and borrowed.</p></div>
     <div class="card"><h3>4 · The guard</h3><p>${link("contract", D.guard)} is the pool's admin. Its
       <code>sync()</code> reads the asset's real state and sets Blend's pool status. Anyone can call it.</p></div>
+    <div class="card"><h3>5 · Keeper and watcher</h3><p><code>guard.sync</code> can be called by anyone. A keeper
+      republishes the NAV and attests the issuer's flags every 12 hours. A watcher reads each market's asset and
+      oracle events every 5 seconds and calls <code>sync</code> as soon as an issuer freezes, claws back, mints or
+      moves the NAV, so the pool reacts within seconds. The Activity page shows each reaction time.</p></div>
   </div>
 
   <div class="card section">

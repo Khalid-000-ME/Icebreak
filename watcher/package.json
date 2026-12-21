@@ -1,0 +1,8 @@
+{
+  "name": "rwaguard-watcher",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "start": "node watcher.mjs" },
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+}

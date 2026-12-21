@@ -30,6 +30,7 @@
 body { margin: 0; overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
 p a, td a, dd a, .link { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+p a.btn, .banner a.btn, td a.btn { text-decoration: none; }
 p a:hover, td a:hover, dd a:hover, .link:hover { text-decoration-color: var(--ink); }
 code, .mono { font-family: var(--mono); font-size: 0.86em; }
 ::selection { background: var(--ink); color: #fff; }
@@ -45,7 +46,7 @@ header.site .bar {
   border: 1px solid rgba(0, 0, 0, 0.06); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
 }
 @media (max-width: 1256px) { header.site .bar { margin: 0 28px; } }
-.brand { font-weight: 500; font-size: 17px; letter-spacing: -0.02em; display: flex; gap: 9px; align-items: center; }
+.brand { font-weight: 500; font-size: 17px; letter-spacing: -0.02em; display: flex; gap: 9px; align-items: center; white-space: nowrap; flex-shrink: 0; }
 .brand sup { font-family: var(--mono); font-size: 9px; color: var(--ink-3); margin-left: -4px; }
 nav.main { display: flex; gap: 2px; margin: 0 auto; }
 nav.main a { color: var(--ink-2); padding: 7px 14px; border-radius: 9px; font-size: 14px; }

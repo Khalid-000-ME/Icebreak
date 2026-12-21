@@ -19,6 +19,9 @@ const OFFICIAL = Object.fromEntries(
     .map(([h, f]) => [f.replace(/^\*?wasm\//, "").replace(/\.wasm$/, ""), h]),
 );
 const TXS = [
+  ["Watcher froze DELI26 5 s after the issuer, current guard", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
+  ["Watcher reopened DELI26 10 s after the unfreeze, current guard", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
+  ["Watcher froze DELI26 10 s after a clawback, current guard", "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3"],
   ["Watcher froze the DELI26 pool 5 s after the issuer, no manual sync (first guard version)", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
   ["Issuer froze DELI26; the guard froze the pool (first guard version)", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
   ["Clawback detected as a shortfall; pool frozen (first guard version)", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],

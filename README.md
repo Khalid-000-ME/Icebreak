@@ -183,7 +183,21 @@ Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-mark
 
 Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), USDC price_guard [`CAVTIBTP…`](https://stellar.expert/explorer/testnet/contract/CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), RedStone [`CBIHT4HV…`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3).
 
-> **Guard version.** The three runs below used the first guard version: DELI26 [`CA4ZENWS…`](https://stellar.expert/explorer/testnet/contract/CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4) and DEMO26 [`CCIDSJ23…`](https://stellar.expert/explorer/testnet/contract/CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3). The liquidation run found a bug (see the note under it), so at 10:17 UTC both guards were replaced by the current ones. The replacement changed only how a liquidator without a trustline is refused; freeze, clawback and NAV handling are the same code. Both old addresses are kept in `deployments/markets/*.json` as `previous_guards`.
+### Watcher run on the current guards (2026-12-21, 20:46–20:48 UTC)
+
+Every issuer action was sent with `--no-sync`, so nobody but the watcher called the guard. The guard is the current DELI26 guard [`CDLBFDKL…`](https://stellar.expert/explorer/testnet/contract/CDLBFDKLUGI2TDGSNQFL2VTXSFY6KIC7AZQOVHVA3OBYFQIX6TLF7RFZ).
+
+| Issuer action | Issuer tx | Watcher's `guard.sync` | Pool status | Reaction |
+|---|---|---|---|---|
+| Freeze the pool's DELI26 | [`1712c109…`](https://stellar.expert/explorer/testnet/tx/1712c10951bd6b2e928db9b1d39bd4a5f50000a2475daf12a60b8130434b7c1f) | [`4238328b…`](https://stellar.expert/explorer/testnet/tx/4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797) | active → frozen | 5 s |
+| *While frozen:* the borrower asks to borrow 1 USDC | (simulated, not sent) | | refused: Blend `InvalidPoolStatus` (#1206) | |
+| Unfreeze | [`0da9f4db…`](https://stellar.expert/explorer/testnet/tx/0da9f4dbf15ccd401b8d7cb8503be1d3a2f971fc027829264de5ffe178bbe5c9) | [`e434549b…`](https://stellar.expert/explorer/testnet/tx/e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1) | frozen → active | 10 s |
+| Claw back 100 DELI26 from the pool | [`f3d70ffb…`](https://stellar.expert/explorer/testnet/tx/f3d70ffb2c10fa122e31af9884a74cbca5352a15e12bae6193cffa8f8de19d7e) | [`7ec2a75f…`](https://stellar.expert/explorer/testnet/tx/7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3) | active → frozen (shortfall) | 10 s |
+| Mint the 100 DELI26 back | [`c9fcf86a…`](https://stellar.expert/explorer/testnet/tx/c9fcf86a8e734691192681b0530556253b0738e30b733b0f123672ec6ea60c75) | [`565c1b22…`](https://stellar.expert/explorer/testnet/tx/565c1b22ff9daa097ca78efb467104a8feea1d3ea620a72512861fe14ca023a1) | frozen → active | 10 s |
+
+Reaction is the time from the issuer's ledger to the watcher's sync ledger (5 s ledgers), from [deployments/runs/watcher-log.jsonl](deployments/runs/watcher-log.jsonl).
+
+> **Guard version.** The three runs below are the original runs. They used the first guard version: DELI26 [`CA4ZENWS…`](https://stellar.expert/explorer/testnet/contract/CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4) and DEMO26 [`CCIDSJ23…`](https://stellar.expert/explorer/testnet/contract/CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3). The liquidation run found a bug (see the note under it), so at 10:17 UTC both guards were replaced by the current ones. The replacement changed only how a liquidator without a trustline is refused; freeze, clawback and NAV handling are the same code. Both old addresses are kept in `deployments/markets/*.json` as `previous_guards`.
 
 ### Issuer-powers run on DELI26 (2026-12-21, 09:57–09:59 UTC)
 

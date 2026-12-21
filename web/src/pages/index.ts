@@ -74,9 +74,9 @@ page.innerHTML = `
         ${[
           ["Issue", "Corner Deli LLC issues 100,000 <b>DELI26</b>: a revenue bond at $1.00, 7.6% coupon, maturing 2027-06-30. Only accounts the deli approves can hold it.", ""],
           ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is 50%: $500.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
-          ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "c935f3be9c66e138fa9bce269fd06b25ca7d1553dc8420095a5ccbf3a30d8bc2"],
-          ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 50 USDC loan, inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
-          ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> about 5 seconds later.", "fd84852e9ed9b51568a6765a19909ab7de0ecb4ace1763a6dfb823a3dbb4dace"],
+          ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "1712c10951bd6b2e928db9b1d39bd4a5f50000a2475daf12a60b8130434b7c1f"],
+          ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 50 USDC loan, inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
+          ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> about 10 seconds later.", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
           ["Default", "If a loan does go bad (shown on the DEMO26 test bond), the auction pays out <b>only to a liquidator the issuer approved</b>. Lenders are repaid and the bond stays with an approved holder.", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
         ]
           .map(([k, d, h], i) => `<li><span class="k">0${i + 1} · ${k}</span><p>${d}</p>${h ? tx(h, `testnet tx ${h.slice(0, 8)}…`) : ""}</li>`)
@@ -202,9 +202,9 @@ setInterval(() => {
 
 // ---------- proof carousel: real transactions from the live runs ----------
 const proofs = [
-  { q: "Pool frozen five seconds after the issuer froze it. Nobody called sync.", who: "Watcher", sub: "Watcher run · DELI26 · first guard version", kr: fastest !== null ? `${fastest} s reaction` : "1 ledger", tx: reactions[0]?.sync_tx ?? "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484" },
-  { q: "The issuer froze its tokens and the guard froze the pool. A borrow inside the limit was then refused with Blend error #1206 (shown in the run log).", who: "Blend pool", sub: "Issuer-powers run · DELI26 · first guard version", kr: "Guard freeze tx", tx: "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952" },
-  { q: "100 DELI26 clawed out of the pool. The guard saw the gap and froze lending.", who: "Guard", sub: "Issuer-powers run · DELI26 · first guard version", kr: "100 DELI26 short", tx: "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649" },
+  { q: "The issuer froze its DELI26 in the pool. Five seconds later the watcher had frozen the pool. Nobody called sync by hand.", who: "Watcher", sub: "Watcher run · DELI26 · current guard", kr: "5 s reaction", tx: "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797" },
+  { q: "While the pool was frozen, a 1 USDC loan well inside the borrower's limit was refused by Blend: InvalidPoolStatus (#1206).", who: "Blend pool", sub: "Watcher run · DELI26 · current guard", kr: "Guard freeze tx", tx: "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797" },
+  { q: "100 DELI26 clawed out of the pool. The guard saw the gap between Blend's books and the real balance and froze lending.", who: "Guard", sub: "Watcher run · DELI26 · current guard", kr: "10 s reaction", tx: "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3" },
   { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond · first guard version", kr: "200 DEMO26 seized", tx: "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965" },
 ];
 let pi = 0;

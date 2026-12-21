@@ -14,6 +14,24 @@ RWA Guard is the admin of the Blend pool. It watches the asset's real on-chain s
 - Lenders and pool curators who want to accept tokenized RWAs as collateral on Blend.
 - RWA issuers who need a DeFi venue that respects their compliance controls.
 
+## Use cases
+
+Regulated assets keep issuer powers because the law requires them. Their holders still want cash without selling.
+
+| Asset | Who borrows | Why the issuer may act | What RWA Guard protects |
+|---|---|---|---|
+| **Small-business bonds** (live: DELI26) | Bondholders who want cash before maturity | Court order, fraud, holder fails KYC | Lenders stop lending the moment the bond is frozen |
+| **Tokenized funds and treasuries** | Fund holders who need short-term stablecoins | KYC or sanctions freeze | No new loans against frozen shares |
+| **Invoices and trade finance** | Suppliers waiting to be paid | Disputed or fraudulent invoice clawed back | The shortfall is caught and the pool frozen |
+| **Real estate and private credit** | Investors in restricted notes | Transfer limited to approved investors | Defaulted collateral goes only to approved liquidators |
+
+**The DELI26 story** (every step is a real testnet transaction, listed under [Live runs](#testnet-deployment)):
+1. Corner Deli LLC issues 100,000 DELI26 at $1.00.
+2. A holder borrows 400 USDC against 1,000 DELI26.
+3. Say a court order makes the deli freeze the pool's DELI26. The guard freezes the pool within one ledger, and new loans are refused.
+4. When the freeze lifts, the pool reopens by itself.
+5. If a loan defaults (shown on the DEMO26 test bond), only an issuer-approved liquidator receives the collateral.
+
 ## The asset
 
 | | |

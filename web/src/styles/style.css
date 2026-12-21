@@ -294,3 +294,21 @@ button.btn { font-family: inherit; cursor: pointer; }
 .reacts .v { font-size: 32px; font-weight: 300; letter-spacing: -0.04em; }
 .reacts .l { font-size: 12px; color: var(--ink-3); }
 @media (max-width: 700px) { .reacts { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- use cases & story ---------- */
+.uc { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.uc-card { padding: 32px 28px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; transition: background 0.2s; }
+.uc-card:hover { background: #fafaf8; }
+.uc-card .tag { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.uc-card .tag.live { color: var(--ok); }
+.uc-card .tag.live::before { content: "● "; }
+.uc-card h4 { font-size: 22px; font-weight: 400; letter-spacing: -0.03em; margin: 28px 0 12px; }
+.uc-card p { color: var(--ink-2); font-size: 14px; margin: 0; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--ink); }
+.timeline li { padding: 24px 28px 28px 0; border-bottom: 1px solid var(--line); position: relative; }
+.timeline li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.timeline .k { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); display: block; margin: 8px 0 10px; }
+.timeline p { margin: 0 0 12px; font-size: 15px; color: var(--ink-2); }
+.timeline p b { color: var(--ink); font-weight: 500; }
+.timeline a { font-size: 12px; }
+@media (max-width: 900px) { .uc, .timeline { grid-template-columns: 1fr; } }

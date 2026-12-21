@@ -46,6 +46,46 @@ page.innerHTML = `
 
   <section class="block"><div class="wrap">
     <div class="block-head reveal">
+      <div class="eyebrow">Use cases</div>
+      <h2 class="title">Real assets people want to borrow against.<br><span class="soft">Issuers who must keep control.</span></h2>
+      <p class="lede" style="margin-top:24px">Regulated assets on Stellar are issued with the power to approve holders, freeze and claw back,
+      because the law requires it. Holders still want cash without selling. RWA Guard lets lenders say yes to both.</p>
+    </div>
+    <div class="uc reveal">
+      ${[
+        ["Live: DELI26", "Small-business bonds", "A neighbourhood deli raises $100,000 by selling a revenue bond to its community. Bondholders borrow USDC against their bonds instead of waiting for 2027."],
+        ["Asset class", "Tokenized funds and treasuries", "Holders of tokenized money-market or treasury funds borrow stablecoins for short-term cash instead of redeeming. The fund must still freeze accounts that fail KYC."],
+        ["Asset class", "Invoices and trade finance", "A supplier holding a tokenized invoice borrows against it today. If the invoice turns out to be fraudulent, the issuer claws it back, and lenders aren't left holding nothing."],
+        ["Asset class", "Real estate and private credit", "Fractional property or loan notes can only be held by approved investors. When a loan goes bad, the collateral has to go to an approved buyer, never to whoever bids."],
+      ]
+        .map(([tag, t, d]) => `<div class="uc-card"><span class="tag ${tag.startsWith("Live") ? "live" : ""}">${tag}</span><h4>${t}</h4><p>${d}</p></div>`)
+        .join("")}
+    </div>
+
+    <div class="story reveal">
+      <div class="block-head" style="margin:96px 0 40px">
+        <div class="eyebrow">The DELI26 story, on testnet</div>
+        <h2 class="title">What happens to the money,<br><span class="soft">step by step.</span></h2>
+      </div>
+      <ol class="timeline">
+        ${[
+          ["Issue", "Corner Deli LLC issues 100,000 <b>DELI26</b>: a revenue bond at $1.00, 7.6% coupon, maturing 2027-06-30. Only accounts the deli approves can hold it.", ""],
+          ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is 50%: $500.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
+          ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "c935f3be9c66e138fa9bce269fd06b25ca7d1553dc8420095a5ccbf3a30d8bc2"],
+          ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 50 USDC loan, inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
+          ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> within one ledger.", "fd84852e9ed9b51568a6765a19909ab7de0ecb4ace1763a6dfb823a3dbb4dace"],
+          ["Default", "If a loan does go bad (shown on the DEMO26 test bond), the auction pays out <b>only to a liquidator the issuer approved</b>. Lenders are repaid and the bond stays with an approved holder.", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
+        ]
+          .map(([k, d, h], i) => `<li><span class="k">0${i + 1} · ${k}</span><p>${d}</p>${h ? tx(h, `testnet tx ${h.slice(0, 8)}…`) : ""}</li>`)
+          .join("")}
+      </ol>
+      <p class="small muted" style="margin-top:20px">The court order is a hypothetical reason. Every step is a real transaction on Stellar testnet; the
+      default uses DEMO26, a test bond that isn't a real business, so DELI26's NAV is never touched.</p>
+    </div>
+  </div></section>
+
+  <section class="block"><div class="wrap">
+    <div class="block-head reveal">
       <div class="eyebrow">Capabilities</div>
       <h2 class="title">Every issuer power, covered.<br><span class="soft">Nothing left to trust.</span></h2>
     </div>

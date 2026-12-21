@@ -33,7 +33,8 @@ export function layout(current: string, landing = false): HTMLElement {
     <header class="site"><div class="bar">
       <a class="brand" href="./index.html">${LOGO}RWA Guard<sup>TM</sup></a>
       <nav class="main">${nav}</nav>
-      <nav class="mnav">${nav}</nav>
+      <button class="menubtn" aria-expanded="false" aria-controls="mnav">Menu</button>
+      <nav class="mnav" id="mnav">${nav}</nav>
       <span class="net"><span class="dot"></span>testnet · live</span>
       <a class="btn primary sm" href="./account.html">Lend &amp; borrow <span class="arr">→</span></a>
     </div></header>
@@ -50,6 +51,12 @@ export function layout(current: string, landing = false): HTMLElement {
       </div>
       <div class="legal"><span>Unaudited · testnet only · nothing here is simulated</span><span>Built on Stellar, Soroban, Blend v2, Reflector and RedStone</span></div>
     </div></footer>`;
+  const mb = document.querySelector<HTMLButtonElement>(".menubtn")!;
+  mb.onclick = () => {
+    const open = document.querySelector("header.site")!.classList.toggle("open");
+    mb.setAttribute("aria-expanded", String(open));
+    mb.textContent = open ? "Close" : "Menu";
+  };
   requestAnimationFrame(reveal);
   return document.getElementById("page")!;
 }

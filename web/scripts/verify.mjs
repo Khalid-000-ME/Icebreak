@@ -19,10 +19,10 @@ const OFFICIAL = Object.fromEntries(
     .map(([h, f]) => [f.replace(/^\*?wasm\//, "").replace(/\.wasm$/, ""), h]),
 );
 const TXS = [
-  ["Watcher froze the DELI26 pool 5 s after the issuer, no manual sync", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
-  ["Issuer froze DELI26; the guard froze the pool", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
-  ["Clawback detected as a shortfall; pool frozen", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],
-  ["Issuer-approved liquidator filled the DEMO26 auction", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
+  ["Watcher froze the DELI26 pool 5 s after the issuer, no manual sync (first guard version)", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
+  ["Issuer froze DELI26; the guard froze the pool (first guard version)", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
+  ["Clawback detected as a shortfall; pool frozen (first guard version)", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],
+  ["Issuer-approved liquidator filled the DEMO26 auction (first guard version)", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
 ];
 
 let pass = 0, fail = 0, attention = 0;

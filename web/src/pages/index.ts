@@ -76,7 +76,7 @@ page.innerHTML = `
           ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is 50%: $500.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
           ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "c935f3be9c66e138fa9bce269fd06b25ca7d1553dc8420095a5ccbf3a30d8bc2"],
           ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 50 USDC loan, inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
-          ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> within one ledger.", "fd84852e9ed9b51568a6765a19909ab7de0ecb4ace1763a6dfb823a3dbb4dace"],
+          ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> about 5 seconds later.", "fd84852e9ed9b51568a6765a19909ab7de0ecb4ace1763a6dfb823a3dbb4dace"],
           ["Default", "If a loan does go bad (shown on the DEMO26 test bond), the auction pays out <b>only to a liquidator the issuer approved</b>. Lenders are repaid and the bond stays with an approved holder.", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
         ]
           .map(([k, d, h], i) => `<li><span class="k">0${i + 1} · ${k}</span><p>${d}</p>${h ? tx(h, `testnet tx ${h.slice(0, 8)}…`) : ""}</li>`)
@@ -110,7 +110,7 @@ page.innerHTML = `
   <section class="block dark"><div class="wrap">
     <div class="block-head reveal">
       <div class="eyebrow">Process</div>
-      <h2 class="title">From issuer action<br><span class="soft">to a safe pool in one ledger.</span></h2>
+      <h2 class="title">From issuer action<br><span class="soft">to a safe pool in 5–10 seconds.</span></h2>
     </div>
     <div class="steps reveal">
       <div><div class="n">01</div><h4>Issuer acts</h4><p>Freezes, claws back, mints or publishes a NAV, using Stellar's own issuer powers.</p><span class="t">set_authorized · clawback</span></div>
@@ -175,9 +175,10 @@ page.innerHTML = `
         <p class="lede" style="margin-top:20px">Watch both pools live, read every issuer action in the activity feed, or see exactly how the guard decides.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <a class="btn primary" href="./dashboard.html">Open dashboard <span class="arr">→</span></a>
+          <a class="btn ghost" href="./account.html">Lend &amp; borrow</a>
           <a class="btn ghost" href="./activity.html">See activity</a>
         </div>
-        <div class="note">No wallet needed · read-only · Stellar testnet</div>
+        <div class="note">No wallet needed to explore · connect Freighter to lend or borrow · Stellar testnet</div>
       </div>
     </div>
   </div></section>`;
@@ -201,10 +202,10 @@ setInterval(() => {
 
 // ---------- proof carousel: real transactions from the live runs ----------
 const proofs = [
-  { q: "Pool frozen five seconds after the issuer froze it. Nobody called sync.", who: "Watcher", sub: "Watcher run · DELI26", kr: fastest !== null ? `${fastest} s reaction` : "1 ledger", tx: reactions[0]?.sync_tx ?? "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484" },
-  { q: "The pool froze the moment the issuer froze its tokens. A borrow inside the limit was refused.", who: "Blend pool", sub: "Issuer-powers run · DELI26", kr: "Error #1206", tx: "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952" },
-  { q: "100 DELI26 clawed out of the pool. The guard saw the gap and froze lending.", who: "Guard", sub: "Issuer-powers run · DELI26", kr: "100 DELI26 short", tx: "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649" },
-  { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond", kr: "200 DEMO26 seized", tx: "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965" },
+  { q: "Pool frozen five seconds after the issuer froze it. Nobody called sync.", who: "Watcher", sub: "Watcher run · DELI26 · first guard version", kr: fastest !== null ? `${fastest} s reaction` : "1 ledger", tx: reactions[0]?.sync_tx ?? "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484" },
+  { q: "The issuer froze its tokens and the guard froze the pool. A borrow inside the limit was then refused with Blend error #1206 (shown in the run log).", who: "Blend pool", sub: "Issuer-powers run · DELI26 · first guard version", kr: "Guard freeze tx", tx: "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952" },
+  { q: "100 DELI26 clawed out of the pool. The guard saw the gap and froze lending.", who: "Guard", sub: "Issuer-powers run · DELI26 · first guard version", kr: "100 DELI26 short", tx: "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649" },
+  { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond · first guard version", kr: "200 DEMO26 seized", tx: "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965" },
 ];
 let pi = 0;
 const dots = document.getElementById("dots")!;
@@ -283,7 +284,7 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
       <div class="n">0${i + 1}</div><h4>${m.code}</h4><div class="sub">${m.name}</div>
       <div class="price">$${usd(Number(s.risk.nav) / 1e7)}<small>NAV</small></div>
       <ul>${tm ? `<li>${(tm.coupon_bps / 100).toFixed(1)}% coupon, matures ${new Date(Number(tm.maturity) * 1000).toISOString().slice(0, 10)}</li>
-        <li>${(Number(tm.supply) / 1e7).toLocaleString()} tokens issued</li><li>Borrow up to ${tm.max_ltv_bps / 100}% of value</li>` : ""}
+        <li>${(Number(tm.supply) / 1e7).toLocaleString()} tokens at launch</li><li>Borrow up to ${tm.max_ltv_bps / 100}% of value</li>` : ""}
         <li>Freeze, clawback and allowlist enabled</li><li>Pool ${statusName(s.status)} · risk ${s.risk.score}/100</li></ul>
       <a class="btn ${demo ? "primary" : "ghost"}" href="./dashboard.html?m=${m.code}">Open ${m.code} <span class="arr">→</span></a></div>`;
   });

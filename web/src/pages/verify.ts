@@ -6,7 +6,7 @@ page.innerHTML = `
   <div class="page-head">
     <div><div class="eyebrow">Don't trust, verify</div><h1>Verify</h1>
     <p class="lede" style="margin:0">Every claim this project makes, re-checked now from your browser against Stellar
-    testnet RPC and Horizon. Nothing here comes from our scripts or a cache.</p></div>
+    testnet RPC and Horizon. Live chain data is compared with references you can check yourself: the published wasm hashes in <code>wasm/SHA256SUMS</code> and the IDs in <code>deployments/</code>.</p></div>
     <button class="btn primary" id="rerun">Run checks again <span class="arr">↻</span></button>
   </div>
   <div class="score reveal" id="score"></div>

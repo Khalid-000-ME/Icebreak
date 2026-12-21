@@ -41,17 +41,17 @@ const TONE: Record<string, string> = {
       return;
     }
     feed.innerHTML = `
-      <table>
+      <table class="stack">
         <thead><tr><th>Time (UTC)</th><th>Market</th><th>Event</th><th>Detail</th><th class="num">Transaction</th></tr></thead>
         <tbody>${list
           .map((e) => {
             const tone = TONE[e.kind];
             const label = tone ? `<span class="pill ${tone}">${e.kind}</span>` : e.kind;
-            return `<tr><td class="mono small">${e.at.replace("T", " ").replace("Z", "")}</td>
-              <td><a href="./dashboard.html?m=${e.market}">${e.market}</a></td>
-              <td>${label}</td><td>${e.detail}${
+            return `<tr><td class="mono small" data-l="Time">${e.at.replace("T", " ").replace("Z", "")}</td>
+              <td data-l="Market"><a href="./dashboard.html?m=${e.market}">${e.market}</a></td>
+              <td data-l="Event">${label}</td><td data-l="Detail">${e.detail}${
                 e.reactedIn !== undefined ? ` <span class="pill ${WATCHER_TX.has(e.tx) ? "ok" : ""}">${WATCHER_TX.has(e.tx) ? "watcher" : "script"} sync, ${e.reactedIn} s after the issuer</span>` : ""
-              }</td><td class="num">${link("tx", e.tx)}</td></tr>`;
+              }</td><td class="num" data-l="Transaction">${link("tx", e.tx)}</td></tr>`;
           })
           .join("")}</tbody>
       </table>

@@ -6,8 +6,8 @@ import { layout, link } from "../lib/layout";
 const page = layout("how.html");
 page.innerHTML = `
   <div class="page-head"><div><div class="eyebrow">Architecture</div><h1>How it works</h1>
-  <p class="lede" style="margin:0">Five parts, all on Stellar testnet. The guard is the only new piece of logic in the lending
-  path: everything else is Stellar's own asset contract, Blend's own pool code, and the Reflector and RedStone price feeds.</p></div></div>
+  <p class="lede" style="margin:0">Five parts, all on Stellar testnet. Three contracts are ours: the guard, the NAV oracle and price_guard. Everything else is Stellar's own asset contract,
+  Blend's own pool code, and the Reflector and RedStone price feeds.</p></div></div>
 
   <div class="flow">Issuer (DELI26) ──set_authorized / clawback──▶ Stellar Asset Contract
       │                                              │
@@ -26,7 +26,7 @@ page.innerHTML = `
     <div class="card"><h3>2 · The price feed</h3><p>A Blend pool reads every price from one SEP-40 oracle
       ${link("contract", D.nav_oracle)}. For DELI26 it returns the issuer's published NAV with its timestamp.
       For USDC it asks ${link("contract", G.price_guard)}, which reads Reflector and RedStone live and returns their
-      median. If either is unreadable or older than 24 hours, or they are more than 2% apart, it returns no price, so the pool
+      median. If either is unreadable or older than 24 hours, or either is more than 2% from their median, it returns no price, so the pool
       can't lend or liquidate on one unconfirmed feed.</p></div>
     <div class="card"><h3>3 · The lending market</h3><p>A Blend v2 pool ${link("contract", D.pool)} running
       Blend's unchanged contract code, deployed from the wasm Blend installed on testnet. DELI26 is collateral

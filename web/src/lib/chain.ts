@@ -119,7 +119,7 @@ export interface PositionView {
   collateralRwa: number;
   debtUsdc: number;
   collateralValue: number; // USD, NAV x amount
-  borrowLimit: number; // USD, after collateral factor
+  borrowLimit: number; // USDC: value x collateral factor x USDC liability factor (Blend's rule)
   health: number | null; // Blend health factor: borrow limit / debt-weighted
 }
 
@@ -164,8 +164,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
   const nav = rwaPrice ? Number(rwaPrice.price) / S7 : 0;
   const pu = usdcPrice ? Number(usdcPrice.price) / S7 : 0;
   const collateralValue = collateralRwa * nav;
-  const borrowLimit = collateralValue * rwa.cFactor;
-  const debtWeighted = usdc.lFactor > 0 ? (debtUsdc * pu) / usdc.lFactor : 0;
+  const borrowLimit = pu > 0 ? (collateralValue * rwa.cFactor * usdc.lFactor) / pu : 0;
 
   return {
     at: new Date(),
@@ -187,7 +186,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
       debtUsdc,
       collateralValue,
       borrowLimit,
-      health: debtWeighted > 0 ? borrowLimit / debtWeighted : null,
+      health: debtUsdc > 0 ? borrowLimit / debtUsdc : null,
     },
   };
 }

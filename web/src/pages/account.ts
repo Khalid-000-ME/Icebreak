@@ -24,8 +24,10 @@ interface State {
   pending: string[]; // investors waiting for the issuer
   lastStatus: number | null;
   noFreighter: boolean;
+  deskOpen: boolean;
+  stillMissing: boolean;
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fmt = (n: number, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -117,6 +119,8 @@ function draw() {
     b.onclick = () => act(b.dataset.act!);
   });
   page.querySelectorAll<HTMLInputElement>("input[data-preview]").forEach((i) => (i.oninput = () => schedulePreview(i)));
+  const desk = document.getElementById("desk") as HTMLDetailsElement | null;
+  if (desk) desk.ontoggle = () => (S.deskOpen = desk.open);
   const x = document.getElementById("xlm") as HTMLInputElement | null;
   if (x) x.oninput = () => scheduleQuote();
 }
@@ -133,7 +137,8 @@ function notConnected(): string {
              <li>In Freighter, open Settings › Network and choose <b>Testnet</b>.</li>
              <li>Come back and reload this page.</li></ol>
            <p class="acct-row"><a class="btn primary" href="${FREIGHTER_URL}" target="_blank" rel="noopener">Install Freighter <span class="arr">↗</span></a>
-             <button class="btn ghost" data-act="reload">I've installed it</button></p>`
+             <button class="btn ghost" data-act="recheck">I've installed it</button></p>
+           ${S.stillMissing ? `<p class="small" style="color:var(--bad)">Still not detected. Make sure Freighter is enabled and unlocked, then reload this page.</p>` : ""}`
         : `<p><button class="btn primary" data-act="connect">Connect Freighter <span class="arr">→</span></button></p>`}</div>
     <div class="card"><h2>What happens next</h2>
       <ol class="acct-steps">
@@ -217,7 +222,7 @@ function connected(): string {
 
 function issuerDesk(): string {
   return `
-  <details class="card section"><summary><b>Issuer desk</b> <span class="muted small">· ${S.pending.length} waiting for approval</span></summary>
+  <details class="card section" id="desk" ${S.deskOpen ? "open" : ""}><summary><span class="chev">▸</span> <b>Issuer desk</b> <span class="muted small">· ${S.pending.length} waiting for approval</span></summary>
     <p class="small">A regulated bond can only sit in approved accounts. A request is a trustline that the issuer hasn't authorized yet,
     read live from Horizon. The issuer approves with their own key, which never touches this site:</p>
     ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 1000000000</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
@@ -294,7 +299,11 @@ async function act(what: string) {
     Object.assign(S, { addr: null, acct: null, pos: null, msg: null });
     return draw();
   }
-  if (what === "reload") return location.reload();
+  if (what === "recheck") {
+    if (await installed()) return location.reload();
+    S.stillMissing = true;
+    return draw();
+  }
   if (what === "alerts") {
     if (typeof Notification !== "undefined") await Notification.requestPermission();
     return draw();

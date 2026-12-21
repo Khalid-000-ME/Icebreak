@@ -82,7 +82,7 @@ function render(s: Snapshot) {
         <h2>Borrower's loan</h2>
         <dl class="kv">
           <dt>Collateral</dt><dd>${num(s.borrower.collateralRwa, 2)} ${M.code} ($${usd(s.borrower.collateralValue)})</dd>
-          <dt>Borrow limit</dt><dd>$${usd(s.borrower.borrowLimit)} (${num(s.rwa.cFactor * 100)}% of value)</dd>
+          <dt>Borrow limit</dt><dd>${usd(s.borrower.borrowLimit)} USDC <span class="muted small">value × ${num(s.rwa.cFactor * 100)}% × USDC factor ${num(s.usdc.lFactor * 100)}%</span></dd>
           <dt>Debt</dt><dd>${usd(s.borrower.debtUsdc)} USDC</dd>
           <dt>Health factor</dt><dd><span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>
             <div class="muted small" style="margin-top:6px">Below 1.000 the loan can be liquidated.</div></dd>

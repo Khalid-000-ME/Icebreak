@@ -183,6 +183,8 @@ Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-mark
 
 Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), USDC price_guard [`CAVTIBTP…`](https://stellar.expert/explorer/testnet/contract/CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), RedStone [`CBIHT4HV…`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3).
 
+> **Guard version.** The three runs below used the first guard version: DELI26 [`CA4ZENWS…`](https://stellar.expert/explorer/testnet/contract/CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4) and DEMO26 [`CCIDSJ23…`](https://stellar.expert/explorer/testnet/contract/CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3). The liquidation run found a bug (see the note under it), so at 10:17 UTC both guards were replaced by the current ones. The replacement changed only how a liquidator without a trustline is refused; freeze, clawback and NAV handling are the same code. Both old addresses are kept in `deployments/markets/*.json` as `previous_guards`.
+
 ### Issuer-powers run on DELI26 (2026-12-21, 09:57–09:59 UTC)
 
 `scripts/demo.sh DELI26`, full output in [deployments/runs/demo-run.txt](deployments/runs/demo-run.txt). The watcher was running, so each status change was made by whichever `sync` landed first: the script's own call or the watcher's.

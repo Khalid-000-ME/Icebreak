@@ -23,12 +23,23 @@ else {
   if (!r.ok) throw new Error(`Friendbot could not fund a watcher account (HTTP ${r.status})`);
   console.log(`no WATCHER_SECRET set: using a fresh Friendbot-funded testnet account ${me.publicKey()}`);
 }
-const markets = readdirSync(new URL("markets/", ROOT))
-  .filter((f) => f.endsWith(".json"))
-  .map((f) => JSON.parse(readFileSync(new URL(`markets/${f}`, ROOT), "utf8")));
+// Markets are re-read every round, so a guard replaced by scripts/replace_guard.sh is used at once.
+let markets = [];
 const byContract = new Map();
-for (const m of markets) { byContract.set(m.rwa, m); byContract.set(m.nav_oracle, m); }
+function loadMarkets() {
+  const next = readdirSync(new URL("markets/", ROOT))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(new URL(`markets/${f}`, ROOT), "utf8")));
+  for (const m of next) {
+    const old = markets.find((o) => o.code === m.code);
+    if (old && old.guard !== m.guard) log(`${m.code}: guard changed ${old.guard} -> ${m.guard}`);
+  }
+  markets = next;
+  byContract.clear();
+  for (const m of markets) { byContract.set(m.rwa, m); byContract.set(m.nav_oracle, m); }
+}
 const log = (...a) => console.log(new Date().toISOString(), ...a);
+loadMarkets();
 
 function trigger(m, contract, topics) {
   const name = String(topics[0]);
@@ -65,9 +76,10 @@ async function wouldChange(m) {
 let cursor;
 let round = 0;
 let start = (await server.getLatestLedger()).sequence;
-log(`watching ${markets.map((m) => m.code).join(", ")} from ledger ${start} as ${me.publicKey()}`);
+log(`watching ${markets.map((m) => `${m.code} (guard ${m.guard})`).join(", ")} from ledger ${start} as ${me.publicKey()}`);
 for (;;) {
   try {
+    loadMarkets();
     const ids = [...byContract.keys()]; // RPC: at most 5 IDs per filter
     const filters = Array.from({ length: Math.ceil(ids.length / 5) }, (_, i) => ({ type: "contract", contractIds: ids.slice(i * 5, i * 5 + 5) }));
     const res = await server.getEvents(cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 });

@@ -276,13 +276,15 @@ button.btn { font-family: inherit; cursor: pointer; }
 
 /* ---------- responsive fixes ---------- */
 .card { overflow-x: auto; }
-.mnav { display: none; }
+.mnav, .menubtn { display: none; }
 @media (max-width: 900px) {
   header.site .bar { gap: 12px; }
   header.site .bar .btn { display: none; }
-  .mnav { display: flex; gap: 2px; overflow-x: auto; margin-left: auto; }
-  .mnav a { font-size: 13px; padding: 6px 9px; color: var(--ink-2); white-space: nowrap; }
-  .mnav a.on { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  header.site { position: relative; }
+  .menubtn { display: inline-flex; margin-left: auto; font: inherit; font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; cursor: pointer; }
+  header.site.open .mnav { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.08); z-index: 50; }
+  .mnav a { font-size: 15px; padding: 12px 14px; border-radius: 10px; color: var(--ink-2); }
+  .mnav a.on { color: var(--ink); background: var(--bg); font-weight: 500; }
   .hero canvas { opacity: 0.35; right: -40vw; width: 110vw; height: 110vw; }
   .hero-foot { flex-direction: column; align-items: flex-start; }
   .block { padding: 80px 0; }
@@ -338,3 +340,12 @@ button.btn { font-family: inherit; cursor: pointer; }
 details.card summary { cursor: pointer; list-style: none; }
 details.card summary::-webkit-details-marker { display: none; }
 details.card[open] summary { margin-bottom: 8px; }
+
+/* Activity on narrow screens: one card per event */
+@media (max-width: 700px) {
+  table.stack thead { display: none; }
+  table.stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  table.stack td { border: 0; padding: 0; text-align: left; }
+  table.stack td[data-l="Detail"] { grid-column: 1 / -1; }
+  table.stack td.num { text-align: left; }
+}

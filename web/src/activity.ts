@@ -3,9 +3,9 @@ import { layout, link, showError } from "./layout";
 
 const page = layout("activity.html");
 page.innerHTML = `
-  <h1>Activity</h1>
-  <p class="lede">Every action by the issuers, the keeper, the watcher and the guards, read from contract events on testnet.
-  Click a transaction to verify it on the explorer.</p>
+  <div class="page-head"><div><div class="eyebrow">On-chain events</div><h1>Activity</h1>
+  <p class="lede" style="margin:0">Every action by the issuers, the keeper, the watcher and the guards, read from contract events on testnet.
+  Click a transaction to verify it on the explorer.</p></div></div>
   <div class="card"><div id="feed"><div class="loading">Reading events from the RPC…</div></div></div>`;
 
 const TONE: Record<string, string> = {

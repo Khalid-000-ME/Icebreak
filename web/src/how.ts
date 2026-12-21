@@ -5,9 +5,9 @@ import { layout, link } from "./layout";
 
 const page = layout("how.html");
 page.innerHTML = `
-  <h1>How it works</h1>
-  <p class="lede">Five parts, all on Stellar testnet. The guard is the only new piece of logic in the lending
-  path: everything else is Stellar's own asset contract, Blend's own pool code and Reflector's price feed.</p>
+  <div class="page-head"><div><div class="eyebrow">Architecture</div><h1>How it works</h1>
+  <p class="lede" style="margin:0">Five parts, all on Stellar testnet. The guard is the only new piece of logic in the lending
+  path: everything else is Stellar's own asset contract, Blend's own pool code and Reflector's price feed.</p></div></div>
 
   <div class="flow">Issuer (DELI26) ──set_authorized / clawback──▶ Stellar Asset Contract
       │                                              │

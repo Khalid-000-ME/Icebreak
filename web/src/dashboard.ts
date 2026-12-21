@@ -7,13 +7,13 @@ const tabs = MARKETS.map(
   (m) => `<a class="tab ${m.code === M.code ? "on" : ""}" href="?m=${m.code}">${m.code}</a>`,
 ).join("");
 page.innerHTML = `
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-    <div><h1>Dashboard</h1>
+  <div class="page-head">
+    <div><div class="eyebrow">Live market</div><h1>Dashboard</h1>
     <p class="lede" style="margin:0"><strong>${M.code}</strong>, ${M.name}: its lending pool and what its guard sees, read live from testnet.</p>
     <div class="tabs" style="margin-top:12px">${tabs}</div></div>
     <div class="updated" id="updated"></div>
   </div>
-  <div id="body" style="margin-top:24px"><div class="loading">Reading the contracts…</div></div>`;
+  <div id="body"><div class="loading">Reading the contracts…</div></div>`;
 
 function riskParts(s: Snapshot): [string, number, string][] {
   const f = s.risk.flags;

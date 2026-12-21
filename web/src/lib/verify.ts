@@ -1,7 +1,8 @@
 // Independent checks of every claim the project makes, run live in the browser
 // against Stellar testnet RPC and Horizon. Nothing here trusts our own scripts:
 // each check reads the chain and compares it with a reference.
-import { Address, rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
+import * as U from "./userflow";
 import sums from "../../../wasm/SHA256SUMS?raw";
 import { D, MARKETS, Market, read, server, snapshot, statusName, usdcFeeds } from "./chain";
 
@@ -139,9 +140,43 @@ async function usdcChecks(): Promise<Check[]> {
   ];
 }
 
+/** Refusals, re-run live as simulations: Blend and the guard must say no, with the right error. */
+async function refusalChecks(): Promise<Check[]> {
+  const g = "Live refusals";
+  const out: Check[] = [];
+  for (const m of MARKETS) {
+    const stranger = Keypair.random().publicKey();
+    let err = "";
+    try {
+      await U.view(m.guard, "fill_liquidation", new Address(stranger).toScVal(), new Address(m.borrower).toScVal(), xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: xdr.Int64.fromString("0"), lo: xdr.Uint64.fromString("10000000") })));
+    } catch (e: any) {
+      err = String(e?.message ?? e);
+    }
+    out.push({
+      group: g,
+      claim: `The ${m.code} guard refuses a liquidation fill from an account the issuer never approved`,
+      verdict: /Error\(Contract, #2\)/.test(err) ? "pass" : "fail",
+      evidence: `simulated <code>fill_liquidation</code> on ${ex("contract", m.guard)} from a fresh random account: ${/#2\)/.test(err) ? "<code>NotAuthorizedByIssuer</code> (#2)" : (err.split("\n")[0] || "accepted").slice(0, 120)}`,
+    });
+  }
+  const m = MARKETS[0];
+  const s = await snapshot(m);
+  const over = Math.ceil(Math.max(0, s.borrower.borrowLimit - s.borrower.debtUsdc) + s.borrower.borrowLimit * 0.1 + 1);
+  const ref = { code: m.code, pool: m.pool, rwa: m.rwa, rwa_asset: m.rwa_asset, usdc: D.usdc };
+  const r = await U.preflight(m.borrower, ref, [{ type: "borrow", asset: D.usdc, amount: U.toUnits(over) }]);
+  const want = s.status <= 1 ? 1205 : 1206;
+  out.push({
+    group: g,
+    claim: `Blend refuses a ${m.code} loan beyond the borrower's limit`,
+    verdict: !r.ok && r.code === want ? "pass" : s.status <= 1 ? "fail" : "attention",
+    evidence: `simulated a ${over} USDC borrow for ${ex("account", m.borrower)} (limit ${s.borrower.borrowLimit.toFixed(2)}, debt ${s.borrower.debtUsdc.toFixed(2)}): ${r.ok ? "accepted" : `refused, error #${r.code ?? "?"}`}`,
+  });
+  return out;
+}
+
 /** Headline transactions from the README's live runs. Horizon keeps full history. */
 export const PROOF_TXS: [string, string][] = [
-  ["Issuer-approved liquidator filled the DEMO26 auction; an unapproved account was refused, on the current guard", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
+  ["Issuer-approved liquidator filled the DEMO26 auction, on the current guard", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
   ["Watcher froze the DELI26 pool 5 s after the issuer's freeze, on the current guard", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
   ["Watcher reopened the pool 10 s after the issuer's unfreeze, on the current guard", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
   ["Watcher froze the pool 10 s after a 100 DELI26 clawback, on the current guard", "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3"],
@@ -177,10 +212,11 @@ export async function runAll(onResult: (c: Check[]) => void) {
     ...MARKETS.map((m) => marketChecks(m).then(onResult)),
     Promise.all(PROOF_TXS.map(txCheck)).then(onResult),
     usdcChecks().then(onResult),
+    refusalChecks().then(onResult),
   ];
   const settled = await Promise.allSettled(jobs);
   settled.forEach((r, i) => {
     if (r.status === "rejected")
-      onResult([{ group: i === 0 ? "Blend protocol" : MARKETS[i - 1]?.code ?? (i === MARKETS.length + 1 ? "Live runs" : "USDC price"), claim: "Checks could not run", verdict: "fail", evidence: String(r.reason?.message ?? r.reason) }]);
+      onResult([{ group: i === 0 ? "Blend protocol" : MARKETS[i - 1]?.code ?? (i === MARKETS.length + 1 ? "Live runs" : i === MARKETS.length + 2 ? "USDC price" : "Live refusals"), claim: "Checks could not run", verdict: "fail", evidence: String(r.reason?.message ?? r.reason) }]);
   });
 }

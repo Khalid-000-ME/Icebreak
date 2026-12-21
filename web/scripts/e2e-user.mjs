@@ -64,7 +64,7 @@ expect(s.rwa.trusted && !s.rwa.authorized, `Trustline exists and waits for the i
 
 const pending = execFileSync("bash", ["scripts/issuer.sh", CODE, "pending"], { cwd: ROOT, encoding: "utf8" });
 expect(pending.includes(me), `Issuer's pending list shows the new user`);
-execFileSync("bash", ["scripts/issuer.sh", CODE, "approve", me, "1000000000"], { cwd: ROOT, stdio: "ignore" });
+execFileSync("bash", ["scripts/issuer.sh", CODE, "approve", me, "100"], { cwd: ROOT, stdio: "ignore" });
 s = await U.accountState(me, m);
 expect(s.rwa.authorized && s.rwa.balance === 100, `Issuer approved the user and allocated ${s.rwa.balance} ${CODE}`);
 

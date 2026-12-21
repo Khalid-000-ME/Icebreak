@@ -21,7 +21,7 @@ The contracts are already live on Stellar testnet. To see and check them you nee
 ```bash
 git clone <this repo> && cd rwaguard
 npm run setup     # installs the web app and watcher dependencies
-npm run verify    # re-checks every on-chain claim below from your terminal: 26 checks, read-only
+npm run verify    # re-checks every on-chain claim below from your terminal: 33 checks, read-only
 npm run demo      # starts the web app at http://localhost:5173 (Overview, Lend & borrow, Verify, Dashboard, Activity)
 npm run watch     # optional: run your own watcher; it funds a fresh testnet account from Friendbot
 ```
@@ -49,7 +49,7 @@ Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with
 2. **Get test money.** *Fund with Friendbot* gives 10,000 test XLM. *Swap for USDC* trades some for Blend's test USDC on the Stellar DEX, with a live quote first.
 3. **Lend.** Type an amount: Blend runs it as a pre-flight check while you type ("✓ Blend would accept…" or the reason it wouldn't). Then *Lend*, *Withdraw* or *Withdraw all*.
 4. **Borrow.** The bond is regulated, so *Request approval* first. That adds a trustline the issuer hasn't authorized yet, and it appears in the page's **Issuer desk**. The issuer approves it with their own key:
-   `bash scripts/issuer.sh DELI26 approve <your G… address> [allocation]`. Then post the bond as collateral, borrow, and repay. Your loan's health and limit update live.
+   `bash scripts/issuer.sh DELI26 approve <your G… address> [tokens]`. Then post the bond as collateral, borrow, and repay. Your loan's health and limit update live.
 5. **Stay informed.** A banner says in plain words whether the pool is open, on ice or frozen, and why. Turn on browser alerts to be told when RWA Guard pauses the pool.
 
 Refusals are explained before Freighter ever opens: an unsafe loan, a paused pool, a missing price or too little liquidity each get one sentence, taken from Blend's own error codes.
@@ -273,7 +273,7 @@ Operations, once `deploy.sh` has run:
 bash scripts/keeper.sh [CODE]                         # attest flags, republish NAV, sync: at least daily
 bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]
 bash scripts/issuer.sh <CODE> pending                 # investors waiting for approval
-bash scripts/issuer.sh <CODE> approve <G...> [amount]  # approve one, optionally allocating bonds
+bash scripts/issuer.sh <CODE> approve <G...> [tokens]  # approve one, optionally allocating whole bonds
 bash scripts/liquidate.sh <CODE> start <borrower> [percent]
 bash scripts/liquidate.sh <CODE> fill  <borrower> <max_repay>
 bash scripts/add_market.sh <CODE>                     # new market from scripts/markets/<CODE>.sh

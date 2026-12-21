@@ -26,8 +26,9 @@ interface State {
   noFreighter: boolean;
   deskOpen: boolean;
   stillMissing: boolean;
+  checking: boolean; // looking for Freighter
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false, checking: true };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fmt = (n: number, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -131,7 +132,9 @@ function notConnected(): string {
     <div class="card"><h2>Connect your wallet</h2>
       <p>RWA Guard uses <b>Freighter</b>, Stellar's browser wallet. The site never sees your secret key: Freighter shows
       each transaction and you approve it there.</p>
-      ${S.noFreighter
+      ${S.checking
+        ? `<p class="muted">Checking for Freighter…</p>`
+        : S.noFreighter
         ? `<p class="small">Freighter isn't installed in this browser yet. It takes about a minute:</p>
            <ol class="acct-steps small"><li>Install Freighter and create a wallet.</li>
              <li>In Freighter, open Settings › Network and choose <b>Testnet</b>.</li>
@@ -225,8 +228,8 @@ function issuerDesk(): string {
   <details class="card section" id="desk" ${S.deskOpen ? "open" : ""}><summary><span class="chev">▸</span> <b>Issuer desk</b> <span class="muted small">· ${S.pending.length} waiting for approval</span></summary>
     <p class="small">A regulated bond can only sit in approved accounts. A request is a trustline that the issuer hasn't authorized yet,
     read live from Horizon. The issuer approves with their own key, which never touches this site:</p>
-    ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 1000000000</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
-    <p class="small muted">The optional amount (7 decimals, 1000000000 = 100 ${M.code}) is the bond allocation the issuer sends after approval.</p>
+    ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 100</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
+    <p class="small muted">The optional last number is the bond allocation the issuer sends after approval, in whole tokens (100 = 100 ${M.code}).</p>
   </details>`;
 }
 
@@ -410,9 +413,14 @@ async function refresh() {
 draw();
 reveal();
 (async () => {
+  // Pool data and the wallet check run side by side, so neither waits for the other.
+  const pool = refresh().catch((e) => say("bad", `Could not read testnet: ${esc(String(e?.message ?? e))}. Try reloading.`));
   S.addr = await reconnect().catch(() => null);
   if (!S.addr) S.noFreighter = !(await installed());
-  await refresh().catch((e) => say("bad", `Could not read testnet: ${esc(String(e?.message ?? e))}. Try reloading.`));
+  S.checking = false;
+  if (S.addr) await refresh().catch(() => {});
+  else if (!S.busy) draw();
+  await pool;
   scheduleQuote();
   setInterval(() => refresh().catch(() => {}), 20_000);
 })();

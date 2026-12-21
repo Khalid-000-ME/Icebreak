@@ -20,14 +20,14 @@ Guide for agents and contributors working on RWA Guard.
 - Keys live in `$HOME/.config/rwaguard` (set by `scripts/params.sh`). Never commit them, never put a secret in a file.
 
 ## Commands
-- Quick start (Node 22.12+, no keys): `npm run setup`, then `npm run verify` (26 read-only on-chain checks)
+- Quick start (Node 22.12+, no keys): `npm run setup`, then `npm run verify` (33 read-only on-chain checks)
   and `npm run demo` (web app). `npm run watch` runs a watcher on a fresh Friendbot-funded account.
 - Tests: `cargo test --workspace` (runs against Blend's real wasm).
 - Build contracts: `stellar contract build`.
 - Deploy everything to testnet: `bash scripts/deploy.sh`; add a market: `bash scripts/add_market.sh <CODE>`.
 - Keeper (every market): `bash scripts/keeper.sh`. Watcher: `bash scripts/watcher.sh`.
 - Issuer actions: `bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]`,
-  `pending`, `approve <G...> [amount]`.
+  `pending`, `approve <G...> [tokens]`.
 - User journey on testnet (needs issuer keys; DEMO26 by default): `npm run e2e`.
 - Demos: `bash scripts/demo.sh DELI26`, `bash scripts/liquidation_demo.sh` (DEMO26).
 - Web: `cd web && npm ci && npm run dev`.

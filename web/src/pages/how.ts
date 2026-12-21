@@ -9,6 +9,13 @@ page.innerHTML = `
   <p class="lede" style="margin:0">Five parts, all on Stellar testnet. Three contracts are ours: the guard, the NAV oracle and price_guard. Everything else is Stellar's own asset contract,
   Blend's own pool code, and the Reflector and RedStone price feeds.</p></div></div>
 
+  <ol class="flow-m">
+    <li><b>1.</b> The issuer freezes, claws back, or publishes a NAV for ${D.code}.</li>
+    <li><b>2.</b> The watcher sees the event within seconds; the keeper also checks every 12 hours.</li>
+    <li><b>3.</b> Anyone may call <code>guard.sync()</code>: the guard reads the asset contract and the NAV oracle.</li>
+    <li><b>4.</b> The guard, as the Blend pool's admin, sets the pool to active, on ice or frozen.</li>
+    <li><b>5.</b> Blend prices loans from the NAV oracle; USDC comes from price_guard, the median of Reflector and RedStone.</li>
+  </ol>
   <div class="flow">Issuer (DELI26) ──set_authorized / clawback──▶ Stellar Asset Contract
       │                                              │
       │ publish_nav                                  │ authorized(pool), balance(pool)
@@ -81,4 +88,20 @@ page.innerHTML = `
         <li>DELI26 has no secondary market, so there's no exit route through a DEX.</li>
         <li>After a clawback the guard freezes the pool. Recovering the gap is up to the issuer and pool operator.</li>
       </ul></div>
-  </div>`;
+  </div>
+  <div class="card section"><h2>With and without RWA Guard</h2>
+    <table><thead><tr><th>What happens</th><th>Plain Blend pool</th><th>Pool with RWA Guard</th></tr></thead><tbody>
+      <tr><td>Issuer freezes the collateral in the pool</td><td>Keeps lending against tokens that can't move</td><td>Pool frozen within 5–10 s</td></tr>
+      <tr><td>Issuer claws tokens back out of the pool</td><td>Its books still count the missing tokens</td><td>Shortfall detected, pool frozen</td></tr>
+      <tr><td>Issuer stops publishing the NAV</td><td>Prices go stale until Blend rejects them</td><td>New borrowing paused before that</td></tr>
+      <tr><td>A loan is liquidated</td><td>Anyone can buy the regulated collateral</td><td>Only buyers the issuer approved</td></tr>
+      <tr><td>One USDC oracle goes wrong</td><td>The pool trusts that single feed</td><td>No price unless two oracles agree</td></tr>
+    </tbody></table></div>
+
+  <div class="card section" id="add"><h2>Add your own asset</h2>
+    <p>Any Stellar asset whose issuer has <code>AUTH_REQUIRED</code>, <code>AUTH_REVOCABLE</code> and <code>CLAWBACK_ENABLED</code> can be guarded.
+    Describe it in <code>scripts/markets/&lt;CODE&gt;.sh</code> (name, NAV, coupon, maturity, supply, collateral factor), then run
+    <code>bash scripts/add_market.sh &lt;CODE&gt;</code>. It creates the asset contract, a NAV oracle with the issuer as publisher,
+    a Blend pool with its own backstop, and the guard as the pool's admin. The keeper, the watcher and this site pick it up from
+    <code>deployments/markets/</code>.</p></div>
+`;

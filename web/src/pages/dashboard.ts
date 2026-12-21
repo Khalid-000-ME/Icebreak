@@ -1,5 +1,6 @@
 import { D, MARKETS, currentMarket, snapshot, statusName, Snapshot } from "../lib/chain";
 import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "../lib/layout";
+import * as U from "../lib/userflow";
 
 const M = currentMarket();
 const page = layout("dashboard.html");
@@ -13,7 +14,24 @@ page.innerHTML = `
     <div class="tabs" style="margin-top:12px">${tabs}</div></div>
     <div class="updated" id="updated"></div>
   </div>
-  <div id="body"><div class="loading">Reading the contracts…</div></div>`;
+  <div id="body"><div class="loading">Reading the contracts…</div></div>
+  <div class="grid g2 section">
+    <div class="card"><h2>Try a loan, no wallet needed</h2>
+      <p class="small">Ask Blend, right now, whether ${M.code}'s borrower could borrow more USDC. Blend runs the request as a
+      simulation with the pool's live status, prices and health rules; nothing is signed or sent.</p>
+      <div class="acct-row"><input id="tryAmt" type="number" min="0" step="1" value="10" aria-label="USDC to borrow"> USDC
+        <button class="btn primary sm" id="tryBtn">Ask Blend</button></div>
+      <p class="preview small" id="tryOut"></p></div>
+    <div class="card"><h2>Terms on this page</h2><dl class="kv gloss">
+      <dt>NAV</dt><dd>The bond's value per token, published by its issuer.</dd>
+      <dt>Clawback</dt><dd>The issuer taking tokens back out of an account.</dd>
+      <dt>On ice</dt><dd>Blend status: no new borrowing; lending, repaying and withdrawing still work.</dd>
+      <dt>Frozen</dt><dd>Blend status: no new lending or borrowing; repaying and withdrawing still work.</dd>
+      <dt>Health factor</dt><dd>Borrow limit ÷ debt. Below 1.00 the loan can be liquidated.</dd>
+      <dt>Backstop</dt><dd>A deposit that absorbs bad debt before lenders do.</dd>
+      <dt>Exit liquidity</dt><dd>Whether the bond can be sold on a market. Neither bond has one yet.</dd>
+    </dl></div>
+  </div>`;
 
 function riskParts(s: Snapshot): [string, number, string][] {
   const f = s.risk.flags;
@@ -64,6 +82,8 @@ function render(s: Snapshot) {
     <div class="grid g2 section" style="margin-top:16px">
       <div class="card">
         <h2>Risk score: ${s.risk.score}</h2>
+        <p class="small muted">How much power the issuer has over the collateral. It pauses the pool only at 90 or more; a frozen
+        or missing asset freezes it at once. So ${s.risk.score}/100 with an active pool is expected for a regulated bond.</p>
         <table>
           <thead><tr><th>Factor</th><th>Detail</th><th class="num">Points</th></tr></thead>
           <tbody>
@@ -156,6 +176,7 @@ async function refresh() {
   updated.textContent = "Refreshing…";
   try {
     const s = await snapshot();
+    lastSnap = s;
     render(s);
     updated.textContent = `Read from testnet at ${s.at.toLocaleTimeString()} · refreshes every 20 s`;
   } catch (e) {
@@ -165,3 +186,27 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 20_000);
+
+// "Try a loan": the borrower's request, simulated by Blend. Simulation needs no signature.
+let lastSnap: Snapshot | null = null;
+const ref = { code: M.code, pool: M.pool, rwa: M.rwa, rwa_asset: M.rwa_asset, usdc: D.usdc };
+document.getElementById("tryBtn")!.onclick = async () => {
+  const out = document.getElementById("tryOut")!;
+  const n = Number((document.getElementById("tryAmt") as HTMLInputElement).value);
+  if (!(n > 0)) return void (out.textContent = "Enter an amount.");
+  out.className = "preview small";
+  out.textContent = "Asking Blend…";
+  const r = await U.preflight(M.borrower, ref, [{ type: "borrow", asset: D.usdc, amount: U.toUnits(n) }]).catch((e) => ({
+    ok: false as const,
+    reason: String(e?.message ?? e),
+  }));
+  if (r.ok) {
+    const s = lastSnap;
+    const debt = s ? (Number(r.after.liabilities[String(s.usdc.index)] ?? 0n) / 1e7) * s.usdc.dRate : null;
+    out.className = "preview small ok";
+    out.textContent = `✓ Blend would accept.${debt !== null && s ? ` Debt would be ${usd(debt)} USDC, health ${num(s.borrower.borrowLimit / debt, 3)}.` : ""}`;
+  } else {
+    out.className = "preview small bad";
+    out.textContent = `✗ Blend would refuse: ${r.reason}`;
+  }
+};

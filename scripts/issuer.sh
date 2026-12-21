@@ -6,8 +6,8 @@
 #   bash scripts/issuer.sh <CODE> clawback <amount> # claw (7 decimals) back out of the pool
 #   bash scripts/issuer.sh <CODE> restore <amount>  # issuer mints back into the pool
 #   bash scripts/issuer.sh <CODE> nav <price>       # publish a NAV (7 decimals, 10000000 = 1.00)
-#   bash scripts/issuer.sh <CODE> approve <G...> [amount]  # approve an investor's trustline (the web app's
-#                                                   # "Request approval"), optionally allocating bonds (7 decimals)
+#   bash scripts/issuer.sh <CODE> approve <G...> [tokens]  # approve an investor's trustline (the web app's
+#                                                   # "Request approval"), optionally allocating whole bonds
 #   bash scripts/issuer.sh <CODE> pending           # list investors waiting for approval
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,7 +24,10 @@ case "${1:-}" in
   approve)
     WHO=${2:?investor address}
     inv "$RWA" "$ISS" set_authorized --id "$WHO" --authorize true
-    [[ -n "${3:-}" && "$3" != --* ]] && inv "$RWA" "$ISS" mint --to "$WHO" --amount "$3"
+    if [[ -n "${3:-}" && "$3" != --* ]]; then
+      [[ "$3" =~ ^[0-9]+(\.[0-9]{1,7})?$ ]] || { echo "tokens must be a number, e.g. 100" >&2; exit 1; }
+      inv "$RWA" "$ISS" mint --to "$WHO" --amount "$(awk -v t="$3" 'BEGIN { printf "%.0f", t * 10000000 }')"
+    fi
     exit 0 ;;  # an investor approval doesn't change the pool, so no sync
   pending)
     curl -s "https://horizon-testnet.stellar.org/accounts?asset=$(mkt "$M" rwa_asset)&limit=200" \

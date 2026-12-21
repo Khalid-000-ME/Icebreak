@@ -73,11 +73,11 @@ page.innerHTML = `
       <ol class="timeline">
         ${[
           ["Issue", "Corner Deli LLC issues 100,000 <b>DELI26</b>: a revenue bond at $1.00, 7.6% coupon, maturing 2027-06-30. Only accounts the deli approves can hold it.", ""],
-          ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is 50%: $500.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
+          ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is about $475: 50% of the bond's value, times the 95% factor Blend applies to USDC debt.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
           ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "1712c10951bd6b2e928db9b1d39bd4a5f50000a2475daf12a60b8130434b7c1f"],
-          ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 50 USDC loan, inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
+          ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 1 USDC loan, well inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
           ["Recover", "The issue is resolved and the deli unfreezes. The watcher syncs the guard and the pool <b>reopens by itself</b> about 10 seconds later.", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
-          ["Default", "If a loan does go bad (shown on the DEMO26 test bond), the auction pays out <b>only to a liquidator the issuer approved</b>. Lenders are repaid and the bond stays with an approved holder.", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
+          ["Default", "If a loan does go bad (shown on the DEMO26 test bond), the auction pays out <b>only to a liquidator the issuer approved</b>. It repays most of the debt; any shortfall is booked as bad debt for the pool's backstop to absorb and the bond stays with an approved holder.", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
         ]
           .map(([k, d, h], i) => `<li><span class="k">0${i + 1} · ${k}</span><p>${d}</p>${h ? tx(h, `testnet tx ${h.slice(0, 8)}…`) : ""}</li>`)
           .join("")}
@@ -90,7 +90,7 @@ page.innerHTML = `
   <section class="block"><div class="wrap">
     <div class="block-head reveal">
       <div class="eyebrow">Capabilities</div>
-      <h2 class="title">Every issuer power, covered.<br><span class="soft">Nothing left to trust.</span></h2>
+      <h2 class="title">Every issuer power, covered.<br><span class="soft">Every issuer action, checked on-chain.</span></h2>
     </div>
     <div class="rows">
       ${[
@@ -203,9 +203,9 @@ setInterval(() => {
 // ---------- proof carousel: real transactions from the live runs ----------
 const proofs = [
   { q: "The issuer froze its DELI26 in the pool. Five seconds later the watcher had frozen the pool. Nobody called sync by hand.", who: "Watcher", sub: "Watcher run · DELI26 · current guard", kr: "5 s reaction", tx: "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797" },
-  { q: "While the pool was frozen, a 1 USDC loan well inside the borrower's limit was refused by Blend: InvalidPoolStatus (#1206).", who: "Blend pool", sub: "Watcher run · DELI26 · current guard", kr: "Guard freeze tx", tx: "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797" },
+  { q: "While the pool was frozen, a 1 USDC loan well inside the borrower's limit was run against Blend as a simulation and refused: InvalidPoolStatus (#1206). The link is the freeze that caused it; the Dashboard's 'Try a loan' repeats this check live.", who: "Blend pool", sub: "Watcher run · DELI26 · current guard", kr: "Freeze tx", tx: "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797" },
   { q: "100 DELI26 clawed out of the pool. The guard saw the gap between Blend's books and the real balance and froze lending.", who: "Guard", sub: "Watcher run · DELI26 · current guard", kr: "10 s reaction", tx: "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3" },
-  { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond · current guard", kr: "200 DEMO26 seized", tx: "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d" },
+  { q: "The issuer-approved liquidator took all 200 DEMO26. An account the issuer never approved was refused, a check the Verify page repeats live on every load.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond · current guard", kr: "200 DEMO26 seized", tx: "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d" },
 ];
 let pi = 0;
 const dots = document.getElementById("dots")!;
@@ -227,15 +227,33 @@ function showProof(i: number) {
   }, 200);
   [...dots.children].forEach((b, k) => b.classList.toggle("on", k === i));
 }
-[...dots.children].forEach((b, i) => b.addEventListener("click", () => showProof(i)));
+let paused = false;
+let timer = 0;
+const restart = () => {
+  clearInterval(timer);
+  if (!paused) timer = window.setInterval(() => showProof((pi + 1) % proofs.length), 7000);
+};
+[...dots.children].forEach((b, i) => b.addEventListener("click", () => (showProof(i), restart())));
+const pp = document.createElement("button");
+pp.className = "pp";
+pp.textContent = "Pause";
+pp.setAttribute("aria-label", "Pause the proof carousel");
+pp.onclick = () => {
+  paused = !paused;
+  pp.textContent = paused ? "Play" : "Pause";
+  restart();
+};
+dots.after(pp);
 showProof(0);
-setInterval(() => showProof((pi + 1) % proofs.length), 6000);
+restart();
 
-// ---------- live data ----------
-(async () => {
-  const now = Math.floor(Date.now() / 1000);
-  const snaps: Snapshot[] = await Promise.all(MARKETS.map((m) => snapshot(m))).catch(() => []);
-  if (!snaps.length) {
+// ---------- live data: each part is drawn as soon as its market's data arrives ----------
+const now = Math.floor(Date.now() / 1000);
+const snaps: (Snapshot | undefined)[] = MARKETS.map(() => undefined);
+let failed = 0;
+function drawLive() {
+  const got = snaps.filter((x): x is Snapshot => !!x);
+  if (!got.length && failed === MARKETS.length) {
     const msg = `<div class="error" style="margin:16px">Could not reach Stellar testnet RPC just now. Reload to read the contracts again.</div>`;
     document.getElementById("ticker")!.innerHTML = `<div class="tick"><span class="l">Live figures unavailable: testnet RPC did not answer</span></div>`;
     document.getElementById("status")!.innerHTML = msg;
@@ -244,54 +262,70 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
   }
   const ticks: [string, string, string][] = [];
   snaps.forEach((s, i) => {
+    if (!s) return;
     const c = MARKETS[i].code;
     ticks.push([`$${usd(Number(s.risk.nav) / 1e7)}`, "issuer NAV", c]);
     ticks.push([`${s.risk.score}`, "risk score", c]);
     ticks.push([`${usd(s.usdc.supplied, 0)}`, "USDC supplied", c]);
+    ticks.push([`${usd(Math.max(0, s.usdc.borrowed - s.backstopDebt), 2)}`, "USDC lent to borrowers", c]);
+    if (s.backstopDebt > 0) ticks.push([`${usd(s.backstopDebt, 2)}`, "bad debt, on the backstop", c]);
   });
-  snaps.forEach((s, i) => ticks.push([`${usd(s.usdc.borrowed, 2)}`, "USDC borrowed", MARKETS[i].code]));
   if (range !== null) ticks.push([range, "watcher reaction", `${reactions.length} measured`]);
   ticks.push(["200", "DEMO26 liquidated", "issuer-approved buyer"]);
-  if (snaps[0]?.usdcPrice) ticks.push([`$${usd(Number(snaps[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "median of 2 oracles"]);
+  if (got[0]?.usdcPrice) ticks.push([`$${usd(Number(got[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "median of 2 oracles"]);
   const t = ticks.map(([v, l, s]) => `<div class="tick"><span class="v">${v}</span><span class="l">${l}<small>${s}</small></span></div>`).join("");
   document.getElementById("ticker")!.innerHTML = t + t;
 
-  const active = snaps.filter((s) => s.status <= 1).length;
+  const active = got.filter((s) => s.status <= 1).length;
   document.getElementById("bigstats")!.innerHTML = `
     <div><div class="v">${MARKETS.length}</div><div class="l">Markets guarded</div></div>
-    <div><div class="v">${active}/${snaps.length}</div><div class="l">Pools active now</div></div>
+    <div><div class="v">${got.length ? `${active}/${got.length}` : "…"}</div><div class="l">Pools active now</div></div>
     <div><div class="v">${range ?? "–"}</div><div class="l">Watcher reaction (${reactions.length} measured)</div></div>`;
 
   const dot = (st: number) => (st <= 1 ? "ok" : st <= 3 ? "warn" : "bad");
   const rows: string[] = [];
   snaps.forEach((s, i) => {
     const m = MARKETS[i];
+    if (!s) {
+      rows.push(`<div class="prow"><i class="d"></i><div><b>${m.code} pool</b><span>reading…</span></div><div class="r">…</div></div>`);
+      return;
+    }
     rows.push(`<a class="prow" href="./dashboard.html?m=${m.code}"><i class="d ${dot(s.status)}"></i><div><b>${m.code} pool</b><span>Blend v2 · ${short(m.pool)}</span></div><div class="r">${statusName(s.status)}</div></a>`);
     rows.push(`<a class="prow" href="${EXPLORER}/contract/${m.guard}" target="_blank" rel="noopener"><i class="d ${s.admin === m.guard ? "ok" : "bad"}"></i><div><b>${m.code} guard</b><span>${s.admin === m.guard ? "is the pool admin" : "not pool admin"}</span></div><div class="r">risk ${s.risk.score}</div></a>`);
   });
-  if (snaps[0]) {
-    for (const f of snaps[0].usdcFeeds)
+  if (got[0]) {
+    for (const f of got[0].usdcFeeds)
       rows.push(`<a class="prow" href="${EXPLORER}/contract/${f.contract}" target="_blank" rel="noopener"><i class="d ${f.ok && f.fresh ? "ok" : "bad"}"></i><div><b>${f.name}</b><span>USDC $${usd(f.price, 4)}</span></div><div class="r">${f.ok ? ago(now - f.timestamp) : "unreadable"}</div></a>`);
-    rows.push(`<div class="prow"><i class="d ${snaps[0].usdcPrice ? "ok" : "bad"}"></i><div><b>USDC price_guard</b><span>median, both feeds within 2%</span></div><div class="r">${snaps[0].usdcPrice ? "pricing" : "no price"}</div></div>`);
-    rows.push(`<div class="prow"><i class="d ok"></i><div><b>Keeper</b><span>issuer flags attested</span></div><div class="r">${ago(now - Number(snaps[0].risk.flags.attested_at))}</div></div>`);
+    rows.push(`<div class="prow"><i class="d ${got[0].usdcPrice ? "ok" : "bad"}"></i><div><b>USDC price_guard</b><span>median, both feeds within 2%</span></div><div class="r">${got[0].usdcPrice ? "pricing" : "no price"}</div></div>`);
+    rows.push(`<div class="prow"><i class="d ok"></i><div><b>Keeper</b><span>issuer flags attested</span></div><div class="r">${ago(now - Number(got[0].risk.flags.attested_at))}</div></div>`);
   }
-  document.getElementById("status")!.innerHTML = rows.join("") || `<div class="error" style="margin:16px">Could not reach the testnet RPC. Try reloading.</div>`;
+  document.getElementById("status")!.innerHTML = rows.join("");
 
   const cards = snaps.map((s, i) => {
-    const m = MARKETS[i], tm = s.terms;
+    const m = MARKETS[i];
+    if (!s) return `<div class="mk"><div class="n">0${i + 1}</div><h4>${m.code}</h4><div class="sub">${m.name}</div><p class="muted">Reading the pool…</p></div>`;
+    const tm = s.terms;
     const demo = m.code === "DEMO26";
+    const ltv = s.rwa.cFactor * s.usdc.lFactor * 100;
     return `<div class="mk ${demo ? "feat" : ""}">${demo ? `<span class="badge">LIQUIDATION DEMO</span>` : ""}
       <div class="n">0${i + 1}</div><h4>${m.code}</h4><div class="sub">${m.name}</div>
       <div class="price">$${usd(Number(s.risk.nav) / 1e7)}<small>NAV</small></div>
       <ul>${tm ? `<li>${(tm.coupon_bps / 100).toFixed(1)}% coupon, matures ${new Date(Number(tm.maturity) * 1000).toISOString().slice(0, 10)}</li>
-        <li>${(Number(tm.supply) / 1e7).toLocaleString()} tokens at launch</li><li>Borrow up to ${tm.max_ltv_bps / 100}% of value</li>` : ""}
+        <li>${(Number(tm.supply) / 1e7).toLocaleString()} tokens at launch</li>` : ""}<li>Borrow up to about ${ltv.toFixed(1)}% of value</li>
         <li>Freeze, clawback and allowlist enabled</li><li>Pool ${statusName(s.status)} · risk ${s.risk.score}/100</li></ul>
       <a class="btn ${demo ? "primary" : "ghost"}" href="./dashboard.html?m=${m.code}">Open ${m.code} <span class="arr">→</span></a></div>`;
   });
   cards.push(`<div class="mk"><div class="n">0${cards.length + 1}</div><h4>Your asset</h4><div class="sub">Any Stellar asset with issuer powers</div>
     <div class="price" style="font-size:40px">1 script</div>
     <ul><li>Regulated asset and its contract</li><li>NAV oracle with the issuer as publisher</li><li>Blend pool with its own backstop</li><li>Guard installed as pool admin</li><li>Picked up by the keeper and watcher</li></ul>
-    <a class="btn ghost" href="./how.html"><code>add_market.sh</code> <span class="arr">→</span></a></div>`);
+    <a class="btn ghost" href="./how.html#add">How to add one <span class="arr">→</span></a></div>`);
   document.getElementById("markets")!.innerHTML = cards.join("");
   reveal();
-})();
+}
+drawLive();
+MARKETS.forEach((m, i) =>
+  snapshot(m)
+    .then((x) => (snaps[i] = x))
+    .catch(() => failed++)
+    .finally(drawLive),
+);

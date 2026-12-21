@@ -3,7 +3,7 @@
 //   npm run verify            (from the repo root)
 // Exit code 1 if any claim fails, so CI or a reviewer can rely on it.
 import { readFileSync, readdirSync } from "node:fs";
-import { Account, Address, Contract, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), "utf8");
@@ -89,6 +89,27 @@ const px = rd.filter((r) => r.ok).map((r) => Number(r.price) / 1e14);
 const spread = px.length > 1 ? (Math.max(...px) / Math.min(...px) - 1) * 10000 : 0;
 report(rd.every((r) => r.ok && r.fresh) && spread <= pg.max_deviation_bps, "Both USDC feeds are readable, fresh and agree right now",
   rd.map((r) => `${r.feed[0]} ${r.ok ? (Number(r.price) / 1e14).toFixed(5) : "unreadable"} (${Math.round((Date.now() / 1000 - Number(r.timestamp)) / 60)} min)`).join(", ") + `, spread ${spread.toFixed(1)} bps`, true);
+
+console.log("\nLive refusals: re-run now as simulations");
+const errOf = async (f) => { try { await f(); return ""; } catch (e) { return String(e?.message ?? e); } };
+for (const m of MARKETS) {
+  const stranger = Keypair.random().publicKey();
+  const err = await errOf(() => call(m.guard, "fill_liquidation", new Address(stranger).toScVal(), new Address(m.borrower).toScVal(), nativeToScVal(10000000n, { type: "i128" })));
+  report(/Error\(Contract, #2\)/.test(err), `${m.code} guard refuses a fill from an account the issuer never approved`,
+    /#2\)/.test(err) ? "NotAuthorizedByIssuer (#2) for a fresh random account" : err.split("\n")[0].slice(0, 120) || "accepted");
+}
+{
+  const m = MARKETS.find((x) => x.code === "DELI26") ?? MARKETS[0];
+  const req = (amt) => xdr.ScVal.scvVec([xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("address"), val: new Address(D.usdc).toScVal() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("amount"), val: nativeToScVal(amt, { type: "i128" }) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("request_type"), val: nativeToScVal(4, { type: "u32" }) }),
+  ])]);
+  const b = new Address(m.borrower).toScVal();
+  const err = await errOf(() => call(m.pool, "submit", b, b, b, req(10_000_000n * 100n)));
+  report(/#120[56]\)/.test(err), `Blend refuses a ${m.code} loan beyond the borrower's limit (100 USDC asked; about 25 USDC of headroom)`,
+    (/#(\d+)\)/.exec(err) ?? [, "none"])[1] === "1205" ? "refused: InvalidHf (#1205)" : err.split("\n")[0].slice(0, 120) || "accepted");
+}
 
 console.log("\nLive runs: transactions on Horizon");
 for (const [claim, h] of TXS) {

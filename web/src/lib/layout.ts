@@ -34,6 +34,7 @@ export function layout(current: string, landing = false): HTMLElement {
     ([href, label]) => `<a href="./${href}" class="${href === current ? "on" : ""}">${label}</a>`,
   ).join("");
   document.body.innerHTML = `
+    <a class="skip" href="#page">Skip to content</a>
     <header class="site"><div class="bar">
       <a class="brand" href="./index.html">${LOGO}RWA Guard<sup>TM</sup></a>
       <nav class="main">${nav}</nav>
@@ -42,7 +43,7 @@ export function layout(current: string, landing = false): HTMLElement {
       <span class="net"><span class="dot"></span>testnet · live</span>
       <a class="btn primary sm" href="./account.html">Lend &amp; borrow <span class="arr">→</span></a>
     </div></header>
-    <main class="${landing ? "landing" : ""}"><div id="page" class="${landing ? "" : "wrap"}"></div></main>
+    <main class="${landing ? "landing" : ""}"><div id="page" tabindex="-1" class="${landing ? "" : "wrap"}"></div></main>
     <footer class="site"><div class="wrap">
       <div class="cols">
         <div><a class="brand" href="./index.html" style="color:#fff;--logo-bg:#0d0c0b">${LOGO}RWA Guard</a>

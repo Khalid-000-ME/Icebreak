@@ -3,7 +3,7 @@
 :root {
   --ink: #0b0b0c;
   --ink-2: #4a4a4f;
-  --ink-3: #8b8b91;
+  --ink-3: #6b6b71; /* 4.5:1+ on white and on the page background */
   --line: #e4e4e2;
   --line-2: #d6d6d3;
   --bg: #f6f6f4;
@@ -227,7 +227,7 @@ dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
 .kr h3 { margin-bottom: 8px; }
 .kr .v { font-size: 30px; font-weight: 400; letter-spacing: -0.03em; }
 .dotsnav { display: flex; gap: 6px; margin-top: 18px; }
-.dotsnav button { width: 8px; height: 4px; border: 0; padding: 0; background: var(--line-2); cursor: pointer; transition: width 0.3s, background 0.3s; }
+.dotsnav button { width: 8px; height: 4px; border: 0; padding: 10px 4px; box-sizing: content-box; background-clip: content-box; background: var(--line-2); cursor: pointer; transition: width 0.3s, background 0.3s; }
 .dotsnav button.on { width: 28px; background: var(--ink); }
 .rulehead { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin-bottom: 48px; }
 .rulehead::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -348,4 +348,24 @@ details.card[open] summary { margin-bottom: 8px; }
   table.stack td { border: 0; padding: 0; text-align: left; }
   table.stack td[data-l="Detail"] { grid-column: 1 / -1; }
   table.stack td.num { text-align: left; }
+}
+
+/* ---------- QA pass 2 ---------- */
+.ticker .track:empty, .ticker .track { min-height: 84px; }
+.pp { margin-top: 10px; background: none; border: 1px solid var(--line-2); border-radius: 999px; font: inherit; font-size: 12px; padding: 4px 12px; cursor: pointer; }
+.skip { position: absolute; left: 12px; top: -48px; z-index: 100; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; }
+.skip:focus { top: 12px; }
+.chev { display: inline-block; transition: transform 0.2s; }
+details[open] .chev { transform: rotate(90deg); }
+dd a, td a { overflow-wrap: anywhere; }
+.flow-m { display: none; }
+.gloss dt { font-weight: 500; }
+.gloss dd { color: var(--ink-2); }
+abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+@media (max-width: 700px) {
+  .hero h1.display { min-height: 2.96em; }
+  td a, dd a, .small a, p a { display: inline-block; padding: 8px 0; }
+  .flow { display: none; }
+  .flow-m { display: grid; gap: 10px; counter-reset: f; list-style: none; padding: 0; margin: 0; }
+  .flow-m li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
 }

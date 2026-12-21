@@ -141,6 +141,7 @@ async function usdcChecks(): Promise<Check[]> {
 
 /** Headline transactions from the README's live runs. Horizon keeps full history. */
 export const PROOF_TXS: [string, string][] = [
+  ["Issuer-approved liquidator filled the DEMO26 auction; an unapproved account was refused, on the current guard", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
   ["Watcher froze the DELI26 pool 5 s after the issuer's freeze, on the current guard", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
   ["Watcher reopened the pool 10 s after the issuer's unfreeze, on the current guard", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
   ["Watcher froze the pool 10 s after a 100 DELI26 clawback, on the current guard", "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3"],

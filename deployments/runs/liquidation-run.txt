@@ -1,28 +1,46 @@
 
 == DEMO26 borrower posts 200 DEMO26 and borrows 90 USDC
-tx 88fb52d14a68b26538700995db2b110c43a1947e8c72601394a5412fdb9e21c8
-{"collateral":{"1":"2000000000"},"liabilities":{"0":"900000000"},"supply":{}}
+tx 2adf54a16faf3f05a26529ce0ae67ba037178907616a85e6c771392412fbb0a6
+{"collateral":{"1":"2000000000"},"liabilities":{"0":"899988644"},"supply":{}}
 
 == Issuer publishes NAV 0.50
-tx f92eae76ee0ffae5027553f7a00cddd9cb5abf8c395d80c2203990de136d43dc
+tx 3db0f7d2b767a12407550589a0d12195bcc03e678798ea4da42bdd659546d9d6
 
 == Liquidator opens the auction through the guard
-tx da23d8a23ba68b35268ecd008e13069c98421318a1fad14b7fd9b4981a4d7987
-6364659
-auction opened at ledger 6364658; waiting 200 ledgers (~17 min)
+tx 5e8e05300f896bd8f0025ff778f0c85411f09d729c2acfd982dbf1dcfa1d651a
+6372491
+auction opened at ledger 6372490; waiting 200 ledgers (~17 min)
+scripts/liquidation_demo.sh: line 33: [: : integer expression expected
 
 == Keep Reflector's USDC price and the NAV fresh, then an unauthorized account tries to fill
-tx de740fcce02250c9e96c38b6bc750f2a709c49ac8945274ac2ddc80e7cdec7c2
-❌ error: transaction simulation failed: HostError: Error(Contract, #13)
+❌ error: client error (Connect)
+❌ error: client error (Connect)
 
 == Issuer-authorized liquidator fills
-liquidator DEMO26 before: "0"
-tx d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965
+liquidator DEMO26 before: ❌ error: client error (Connect)
+❌ error: client error (Connect)
+liquidator DEMO26 after:  ❌ error: client error (Connect)
+
+== Borrower position after
+❌ error: client error (Connect)
+
+== Resuming the open auction
+auction opened at ledger 6372491
+waiting until ledger 6372691 for the full lot (~17 min from the start)
+
+== Keep Reflector's USDC price and the NAV fresh, then an unauthorized account tries to fill
+tx ebabfb0c1e5be3703ea96d4cbd88c93f179490a402fbe0e2bbd56bbf5dd4132c
+❌ error: transaction simulation failed: HostError: Error(Contract, #2)
+Error(Contract, #13): [trustline entry is missing for account, GBNBEBPXQBDJX54HQCQXRQB6CUBL53UET255IADTKLS37XHUT4PV53ZI]
+Error(Contract, #13): [contract try_call failed, authorized, [GBNBEBPXQBDJX54HQCQXRQB6CUBL53UET255IADTKLS37XHUT4PV53ZI]]
+Error(Contract, #2): [failing with contract error, {"u32":2}]
+Error(Contract, #2): escalating error to VM trap from failed host function call: fail_with_error
+
+== Issuer-authorized liquidator fills
+liquidator DEMO26 before: "2000000000"
+tx 97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d
 "2000000000"
-liquidator DEMO26 after:  "2000000000"
+liquidator DEMO26 after:  "4000000000"
 
 == Borrower position after
 {"collateral":{},"liabilities":{},"supply":{}}
-
-== Re-run on the fixed guard CBRNVQ5QMX3FSK5TEP3BTCPLG3H76RFEWHSRAGOU3AYYEVPH7XOK3HPM (replace_guard.sh): the same outsider, no trustline
-❌ error: transaction simulation failed: HostError: Error(Contract, #2)

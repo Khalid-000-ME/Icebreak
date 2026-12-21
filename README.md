@@ -197,6 +197,20 @@ Every issuer action was sent with `--no-sync`, so nobody but the watcher called 
 
 Reaction is the time from the issuer's ledger to the watcher's sync ledger (5 s ledgers), from [deployments/runs/watcher-log.jsonl](deployments/runs/watcher-log.jsonl).
 
+### Liquidation run on the current DEMO26 guard (2026-12-21, 20:48–21:07 UTC)
+
+`scripts/liquidation_demo.sh` on the current guard [`CBRNVQ5Q…`](https://stellar.expert/explorer/testnet/contract/CBRNVQ5QMX3FSK5TEP3BTCPLG3H76RFEWHSRAGOU3AYYEVPH7XOK3HPM); full output in [deployments/runs/liquidation-run.txt](deployments/runs/liquidation-run.txt). The network dropped during the auction's wait, so the run was finished with `--resume`, which continues the same open auction.
+
+| Step | Transaction |
+|---|---|
+| Borrower posts 200 DEMO26 (limit 95 USDC) and borrows 90 USDC | [`2adf54a1…`](https://stellar.expert/explorer/testnet/tx/2adf54a16faf3f05a26529ce0ae67ba037178907616a85e6c771392412fbb0a6) |
+| DEMO26 issuer publishes NAV 0.50: limit falls to about 47.5 USDC | [`3db0f7d2…`](https://stellar.expert/explorer/testnet/tx/3db0f7d2b767a12407550589a0d12195bcc03e678798ea4da42bdd659546d9d6) |
+| `guard.start_liquidation` opens Blend's auction | [`5e8e0530…`](https://stellar.expert/explorer/testnet/tx/5e8e05300f896bd8f0025ff778f0c85411f09d729c2acfd982dbf1dcfa1d651a) |
+| 200 ledgers later, an account with no trustline that the issuer never authorized tries to fill | refused: `NotAuthorizedByIssuer` (#2), the case the guard upgrade fixed |
+| Issuer-authorized liquidator fills: repays the debt, receives all 200 DEMO26 (its balance 200 → 400) | [`97cfca4b…`](https://stellar.expert/explorer/testnet/tx/97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d) |
+| Borrower position after | empty |
+| DEMO26 NAV set back to 1.00 | [`0a6e9f4f…`](https://stellar.expert/explorer/testnet/tx/0a6e9f4f03e43b7b3e6dd06d78692555f28bb4f8919e0aa73c27fdd30c25139d) |
+
 > **Guard version.** The three runs below are the original runs. They used the first guard version: DELI26 [`CA4ZENWS…`](https://stellar.expert/explorer/testnet/contract/CA4ZENWSAFACLTNCVBLVKX6R6RFPIREYFBSCWG4GHFBQX3IIN3OMUEJ4) and DEMO26 [`CCIDSJ23…`](https://stellar.expert/explorer/testnet/contract/CCIDSJ23KDRRB3LCWB4XYN5GBYFFF2KRZ63PT2MJ3NV6C54NMCEOEDT3). The liquidation run found a bug (see the note under it), so at 10:17 UTC both guards were replaced by the current ones. The replacement changed only how a liquidator without a trustline is refused; freeze, clawback and NAV handling are the same code. Both old addresses are kept in `deployments/markets/*.json` as `previous_guards`.
 
 ### Issuer-powers run on DELI26 (2026-12-21, 09:57–09:59 UTC)
@@ -228,7 +242,7 @@ Reaction is the time from the issuer's ledger to the watcher's sync ledger (5 s 
 
 ### Liquidation run on DEMO26 (2026-12-21, 09:55–10:12 UTC)
 
-`scripts/liquidation_demo.sh`, full output in [deployments/runs/liquidation-run.txt](deployments/runs/liquidation-run.txt).
+`scripts/liquidation_demo.sh`, full output in [deployments/runs/liquidation-run-v1.txt](deployments/runs/liquidation-run-v1.txt).
 
 | Step | Transaction |
 |---|---|
@@ -250,7 +264,7 @@ cargo test                          # guard tests run against Blend's real v2 wa
 bash scripts/deploy.sh              # Blend instance + every market in scripts/markets/; writes deployments/
 bash scripts/watcher.sh             # real-time watcher: syncs a guard seconds after an issuer action
 bash scripts/demo.sh DELI26         # issuer-powers run
-bash scripts/liquidation_demo.sh    # liquidation run (DEMO26, ~20 min)
+bash scripts/liquidation_demo.sh    # liquidation run (DEMO26, ~20 min); --resume finishes an open auction
 ```
 
 Operations, once `deploy.sh` has run:

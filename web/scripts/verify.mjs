@@ -19,6 +19,7 @@ const OFFICIAL = Object.fromEntries(
     .map(([h, f]) => [f.replace(/^\*?wasm\//, "").replace(/\.wasm$/, ""), h]),
 );
 const TXS = [
+  ["Issuer-approved liquidator filled the DEMO26 auction, current guard", "97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d"],
   ["Watcher froze DELI26 5 s after the issuer, current guard", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
   ["Watcher reopened DELI26 10 s after the unfreeze, current guard", "e434549b7506cac3540a73833c25c0c0b93008012d167344508b9389dfc2ecf1"],
   ["Watcher froze DELI26 10 s after a clawback, current guard", "7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3"],

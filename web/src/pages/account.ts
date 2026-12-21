@@ -127,8 +127,14 @@ function notConnected(): string {
     <div class="card"><h2>Connect your wallet</h2>
       <p>RWA Guard uses <b>Freighter</b>, Stellar's browser wallet. The site never sees your secret key: Freighter shows
       each transaction and you approve it there.</p>
-      <p><button class="btn primary" data-act="connect">Connect Freighter <span class="arr">→</span></button></p>
-      ${S.noFreighter ? `<p class="small muted">Freighter isn't detected in this browser. <a href="${FREIGHTER_URL}" target="_blank" rel="noopener">Install it</a>, switch it to Testnet, then reload this page.</p>` : ""}</div>
+      ${S.noFreighter
+        ? `<p class="small">Freighter isn't installed in this browser yet. It takes about a minute:</p>
+           <ol class="acct-steps small"><li>Install Freighter and create a wallet.</li>
+             <li>In Freighter, open Settings › Network and choose <b>Testnet</b>.</li>
+             <li>Come back and reload this page.</li></ol>
+           <p class="acct-row"><a class="btn primary" href="${FREIGHTER_URL}" target="_blank" rel="noopener">Install Freighter <span class="arr">↗</span></a>
+             <button class="btn ghost" data-act="reload">I've installed it</button></p>`
+        : `<p><button class="btn primary" data-act="connect">Connect Freighter <span class="arr">→</span></button></p>`}</div>
     <div class="card"><h2>What happens next</h2>
       <ol class="acct-steps">
         <li><b>Get test money.</b> Free test XLM from Stellar's Friendbot, then swap some for test USDC on the Stellar DEX.</li>
@@ -288,6 +294,7 @@ async function act(what: string) {
     Object.assign(S, { addr: null, acct: null, pos: null, msg: null });
     return draw();
   }
+  if (what === "reload") return location.reload();
   if (what === "alerts") {
     if (typeof Notification !== "undefined") await Notification.requestPermission();
     return draw();
@@ -350,6 +357,11 @@ async function act(what: string) {
     await refresh();
   } catch (e: any) {
     S.busy = null;
+    if (what === "connect" && !(await installed())) {
+      S.noFreighter = true; // the card itself explains how to install it
+      S.msg = null;
+      return draw();
+    }
     say("bad", esc(String(e?.message ?? e)));
   }
 }

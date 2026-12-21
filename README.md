@@ -38,6 +38,8 @@ No environment variables or secrets are needed for these. To deploy your own ful
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
 | Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
 | **Lend & borrow page with Freighter**: fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
+| Live supply and borrow rates (Blend v2's rate curve on each reserve's on-chain settings), a loan calculator with the liquidation NAV, and an Issuer desk listing every holder | A rate history chart: Blend keeps only the current rate on-chain |
+| Activity: a step-by-step replay of the freeze run, and the watcher's recent reactions read from Horizon | |
 
 Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bond and not a real business; it exists so a liquidation could run without moving DELI26's price.
 
@@ -50,7 +52,8 @@ Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with
 3. **Lend.** Type an amount: Blend runs it as a pre-flight check while you type ("✓ Blend would accept…" or the reason it wouldn't). Then *Lend*, *Withdraw* or *Withdraw all*.
 4. **Borrow.** The bond is regulated, so *Request approval* first. That adds a trustline the issuer hasn't authorized yet, and it appears in the page's **Issuer desk**. The issuer approves it with their own key:
    `bash scripts/issuer.sh DELI26 approve <your G… address> [tokens]`. Then post the bond as collateral, borrow, and repay. Your loan's health and limit update live.
-5. **Stay informed.** A banner says in plain words whether the pool is open, on ice or frozen, and why. Turn on browser alerts to be told when RWA Guard pauses the pool.
+5. **Know the cost.** Each card shows the rate now: what lenders earn and what borrowers pay a year, from Blend's own rate curve. The Borrow card also shows the NAV at which your loan could be liquidated. The Dashboard's loan calculator works the same numbers out before you sign anything.
+6. **Stay informed.** A banner says in plain words whether the pool is open, on ice or frozen, and why. Turn on browser alerts to be told when RWA Guard pauses the pool.
 
 Refusals are explained before Freighter ever opens: an unsafe loan, a paused pool, a missing price or too little liquidity each get one sentence, taken from Blend's own error codes.
 
@@ -274,6 +277,8 @@ bash scripts/keeper.sh [CODE]                         # attest flags, republish 
 bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]
 bash scripts/issuer.sh <CODE> pending                 # investors waiting for approval
 bash scripts/issuer.sh <CODE> approve <G...> [tokens]  # approve one, optionally allocating whole bonds
+bash scripts/issuer.sh <CODE> freeze-holder <G...>    # freeze one investor's bonds (not the pool's)
+bash scripts/issuer.sh <CODE> unfreeze-holder <G...>  # unfreeze them
 bash scripts/liquidate.sh <CODE> start <borrower> [percent]
 bash scripts/liquidate.sh <CODE> fill  <borrower> <max_repay>
 bash scripts/add_market.sh <CODE>                     # new market from scripts/markets/<CODE>.sh

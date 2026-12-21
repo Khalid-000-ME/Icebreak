@@ -369,3 +369,24 @@ abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cur
   .flow-m { display: grid; gap: 10px; counter-reset: f; list-style: none; padding: 0; margin: 0; }
   .flow-m li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
 }
+
+/* ---------- replay (Activity) ---------- */
+.rp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rp-head h2 { margin: 0; }
+.rp-ctl { display: flex; gap: 6px; }
+.rp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; margin-top: 16px; }
+.rp-steps { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+.rp-steps li button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 9px 12px; font-size: 14px; color: var(--ink-3); border-left: 2px solid transparent; margin-left: -1px; }
+.rp-steps li button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.rp-steps li.done button { color: var(--ink-2, #3a3a3f); }
+.rp-steps li.on button { color: var(--ink); border-left-color: var(--ink); background: #fafaf8; }
+.rp-n { font-family: var(--mono); font-size: 11px; min-width: 16px; }
+.rp-stage { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px; background: #fff; }
+.rp-state { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px; border-radius: 10px; margin-bottom: 14px; transition: background 0.3s; }
+.rp-state .l { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.rp-state .v { font-size: 30px; font-weight: 300; letter-spacing: -0.03em; }
+.rp-state.ok { background: #e8f3ec; color: #1d5c37; }
+.rp-state.warn { background: #fbf1dc; color: #7a5410; }
+.rp-state.bad { background: #f9e3e1; color: #8a2a22; }
+td code { overflow-wrap: anywhere; }
+@media (max-width: 700px) { .rp-grid { grid-template-columns: 1fr; } }

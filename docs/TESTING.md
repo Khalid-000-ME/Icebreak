@@ -58,15 +58,18 @@ Page-specific checks:
 - **Verify**: every check finishes; record the pass / attention / fail counts and the time taken. Every
   "fail" is a critical finding: find out why. Click "Run checks again" and confirm it repeats cleanly.
 - **Dashboard**: both markets load; the risk factors add up to the score shown; health factor and limit-used
-  match the borrower's position; it refreshes every 20 s without flicker.
+  match the borrower's position; it refreshes every 20 s without flicker. The supply and borrow rates follow
+  Blend's rate curve for the shown utilization; the loan calculator's limit, health and liquidation NAV are
+  consistent with each other.
 - **Activity**: events from both markets, newest first; "guard reacted in N s" badges sit only on status
-  changes that followed an issuer action; the reaction summary numbers match the rows.
+  changes that followed an issuer action. The replay steps through 8 real transactions (each link opens the
+  explorer), and the watcher panel's fastest and average reactions match its rows.
 - **How it works**: the diagram and explanations match what the contracts actually do
   (`contracts/guard/src/lib.rs`).
 
 - **Lend & borrow** (`account.html`): without Freighter it explains how to install it; the pool banner matches
   the Dashboard's status; typing an amount shows Blend's pre-flight verdict; the Issuer desk lists pending
-  approvals. With Freighter on Testnet (only if I connect it myself), walk the checklist: fund, swap, lend,
+  approvals and every holder with a working freeze or unfreeze command. With Freighter on Testnet (only if I connect it myself), walk the checklist: fund, swap, lend,
   withdraw, request approval. Never enter a password or approve a wallet prompt for me.
 
 ## 3. Live behaviour (only with my OK)

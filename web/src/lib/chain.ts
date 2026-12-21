@@ -113,6 +113,12 @@ export interface ReserveView {
   index: number;
   bRate: number; // underlying per b-token
   dRate: number; // underlying per d-token
+  /** Borrowed ÷ supplied, 0-1. */
+  util: number;
+  /** Yearly rate borrowers pay now, 0-1: Blend v2's rate curve with this reserve's settings. */
+  borrowApr: number;
+  /** Yearly rate lenders earn now, 0-1: the borrow rate × utilization, less the backstop's share. */
+  supplyApr: number;
 }
 
 export interface PositionView {
@@ -123,10 +129,28 @@ export interface PositionView {
   health: number | null; // Blend health factor: borrow limit / debt-weighted
 }
 
-function reserve(r: any): ReserveView {
+/**
+ * Blend v2's interest rate curve (pool/src/pool/interest.rs, calc_accrual): a base rate that climbs
+ * with utilization in three legs (to the target, to 95%, above 95%), scaled by the reserve's
+ * interest-rate modifier. All settings are 7-decimal fixed point, read from get_reserve.
+ */
+export function borrowRate(cfg: any, irMod: number, util: number): number {
+  const f = (x: any) => Number(x) / S7;
+  const [base, r1, r2, r3, target] = [f(cfg.r_base), f(cfg.r_one), f(cfg.r_two), f(cfg.r_three), f(cfg.util)];
+  if (util <= target) return (util / target * r1 + base) * irMod;
+  if (util <= 0.95) return ((util - target) / (0.95 - target) * r2 + r1 + base) * irMod;
+  return ((util - 0.95) / 0.05) * r3 + irMod * (r2 + r1 + base);
+}
+
+function reserve(r: any, bstopRate: number): ReserveView {
   const b = BigInt(r.data.b_supply) * BigInt(r.data.b_rate) / S12;
   const d = BigInt(r.data.d_supply) * BigInt(r.data.d_rate) / S12;
+  const util = b > 0n ? Number(d) / Number(b) : 0;
+  const borrowApr = borrowRate(r.config, Number(r.data.ir_mod) / S7, util);
   return {
+    util,
+    borrowApr,
+    supplyApr: borrowApr * util * (1 - bstopRate),
     supplied: Number(b) / S7,
     borrowed: Number(d) / S7,
     cFactor: r.config.c_factor / S7,
@@ -153,8 +177,9 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     read(M.pool, "get_positions", addr(D.blend_backstop)),
     usdcFeeds(),
   ]);
-  const usdc = reserve(rU);
-  const rwa = reserve(rR);
+  const bstop = Number(cfg.bstop_rate) / S7;
+  const usdc = reserve(rU, bstop);
+  const rwa = reserve(rR, bstop);
 
   // The borrower's position, converted from Blend b/d tokens with the reserves' rates.
   const bTok = BigInt(pos.collateral?.[rwa.index] ?? pos.collateral?.get?.(rwa.index) ?? 0);

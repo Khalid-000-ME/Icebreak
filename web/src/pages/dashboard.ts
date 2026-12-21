@@ -1,4 +1,5 @@
-import { D, MARKETS, currentMarket, snapshot, statusName, Snapshot } from "../lib/chain";
+import { Address } from "@stellar/stellar-sdk";
+import { D, MARKETS, borrowRate, currentMarket, read, snapshot, statusName, Snapshot } from "../lib/chain";
 import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "../lib/layout";
 import * as U from "../lib/userflow";
 
@@ -22,7 +23,13 @@ page.innerHTML = `
       <div class="acct-row"><input id="tryAmt" type="number" min="0" step="1" value="10" aria-label="USDC to borrow"> USDC
         <button class="btn primary sm" id="tryBtn">Ask Blend</button></div>
       <p class="preview small" id="tryOut"></p></div>
-    <div class="card"><h2>Terms on this page</h2><dl class="kv gloss">
+    <div class="card"><h2>Loan calculator</h2>
+      <p class="small">Work out a new ${M.code} loan with this pool's live NAV, factors, USDC price and interest rate.</p>
+      <div class="acct-row"><input id="calcCol" type="number" min="0" step="1" value="1000" aria-label="${M.code} to post"> ${M.code}
+        <input id="calcBor" type="number" min="0" step="1" value="300" aria-label="USDC to borrow"> USDC</div>
+      <dl class="kv" id="calcOut"><dt>Status</dt><dd class="muted">Waiting for live data…</dd></dl></div>
+  </div>
+  <div class="card section"><h2>Terms on this page</h2><dl class="kv gloss">
       <dt>NAV</dt><dd>The bond's value per token, published by its issuer.</dd>
       <dt>Clawback</dt><dd>The issuer taking tokens back out of an account.</dd>
       <dt>On ice</dt><dd>Blend status: no new borrowing; lending, repaying and withdrawing still work.</dd>
@@ -30,8 +37,8 @@ page.innerHTML = `
       <dt>Health factor</dt><dd>Borrow limit ÷ debt. Below 1.00 the loan can be liquidated.</dd>
       <dt>Backstop</dt><dd>A deposit that absorbs bad debt before lenders do.</dd>
       <dt>Exit liquidity</dt><dd>Whether the bond can be sold on a market. Neither bond has one yet.</dd>
-    </dl></div>
-  </div>`;
+      <dt>Borrow / supply rate</dt><dd>Yearly interest now. Blend sets it from how much of the pool is lent out, so it moves as that changes.</dd>
+    </dl></div>`;
 
 function riskParts(s: Snapshot): [string, number, string][] {
   const f = s.risk.flags;
@@ -147,13 +154,14 @@ function render(s: Snapshot) {
       <div class="card">
         <h2>Pool reserves</h2>
         <table>
-          <thead><tr><th>Reserve</th><th class="num">Supplied</th><th class="num">Borrowed</th><th class="num">Collateral factor</th></tr></thead>
+          <thead><tr><th>Reserve</th><th class="num">Supplied</th><th class="num">Borrowed</th><th class="num">Supply rate</th><th class="num">Borrow rate</th><th class="num">Collateral factor</th></tr></thead>
           <tbody>
-            <tr><td>USDC</td><td class="num">${usd(s.usdc.supplied)}</td><td class="num">${usd(s.usdc.borrowed)}</td><td class="num">${num(s.usdc.cFactor * 100)}%</td></tr>
-            <tr><td>${M.code}</td><td class="num">${usd(s.rwa.supplied)}</td><td class="num">${usd(s.rwa.borrowed)}</td><td class="num">${num(s.rwa.cFactor * 100)}%</td></tr>
+            <tr><td data-l="Reserve">USDC</td><td class="num" data-l="Supplied">${usd(s.usdc.supplied)}</td><td class="num" data-l="Borrowed">${usd(s.usdc.borrowed)}</td><td class="num" data-l="Supply rate">${pct(s.usdc.supplyApr)}</td><td class="num" data-l="Borrow rate">${pct(s.usdc.borrowApr)}</td><td class="num" data-l="Collateral factor">${num(s.usdc.cFactor * 100)}%</td></tr>
+            <tr><td data-l="Reserve">${M.code}</td><td class="num" data-l="Supplied">${usd(s.rwa.supplied)}</td><td class="num" data-l="Borrowed">${usd(s.rwa.borrowed)}</td><td class="num" data-l="Supply rate">${s.rwa.borrowed > 0 ? pct(s.rwa.supplyApr) : "–"}</td><td class="num" data-l="Borrow rate">${s.rwa.borrowed > 0 ? pct(s.rwa.borrowApr) : "–"}</td><td class="num" data-l="Collateral factor">${num(s.rwa.cFactor * 100)}%</td></tr>
           </tbody>
         </table>
-        <p class="small muted">USDC utilization ${num((s.usdc.borrowed / Math.max(s.usdc.supplied, 1e-9)) * 100, 1)}%.</p>
+        <p class="small muted">USDC utilization ${num(s.usdc.util * 100, 1)}%; ${usd(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC free to lend or withdraw.
+        Yearly rates as of now, from Blend's rate curve with this reserve's on-chain settings. Lenders get the borrowers' interest less the backstop's 10%. No one borrows ${M.code}; it is collateral only.</p>
       </div>
     </div>
 
@@ -178,6 +186,7 @@ async function refresh() {
     const s = await snapshot();
     lastSnap = s;
     render(s);
+    calc();
     updated.textContent = `Read from testnet at ${s.at.toLocaleTimeString()} · refreshes every 20 s`;
   } catch (e) {
     showError(document.getElementById("body")!, e);
@@ -210,3 +219,49 @@ document.getElementById("tryBtn")!.onclick = async () => {
     out.textContent = `✗ Blend would refuse: ${r.reason}`;
   }
 };
+
+// Loan calculator: Blend's own rules, applied to the live snapshot.
+function pct(x: number) {
+  return `${num(x * 100, 2)}%`;
+}
+let rawUsdc: any = null;
+// The USDC reserve's rate settings, for the rate after the new loan.
+read(M.pool, "get_reserve", new Address(D.usdc).toScVal())
+  .then((r) => {
+    rawUsdc = r;
+    calc();
+  })
+  .catch(() => {});
+function calc() {
+  const s = lastSnap;
+  const out = document.getElementById("calcOut");
+  if (!s || !out) return;
+  const col = Number((document.getElementById("calcCol") as HTMLInputElement).value) || 0;
+  const bor = Number((document.getElementById("calcBor") as HTMLInputElement).value) || 0;
+  const nav = s.rwaPrice ? Number(s.rwaPrice.price) / 1e7 : 0;
+  const pu = s.usdcPrice ? Number(s.usdcPrice.price) / 1e7 : 0;
+  if (!(nav > 0 && pu > 0)) return void (out.innerHTML = `<dt>Status</dt><dd>No price right now, so Blend can't value a loan.</dd>`);
+  const value = col * nav;
+  const limit = (value * s.rwa.cFactor * s.usdc.lFactor) / pu;
+  const free = Math.max(0, s.usdc.supplied - s.usdc.borrowed);
+  const util = (s.usdc.borrowed + bor) / Math.max(s.usdc.supplied, 1e-9);
+  const rate = rawUsdc ? borrowRate(rawUsdc.config, Number(rawUsdc.data.ir_mod) / 1e7, util) : s.usdc.borrowApr;
+  const health = bor > 0 ? limit / bor : null;
+  const liqNav = bor > 0 && limit > 0 ? (nav * bor) / limit : null;
+  const rows: string[] = [
+    `<dt>Collateral value</dt><dd>$${usd(value)} <span class="muted small">${num(col, 0)} × NAV $${usd(nav, 4)}</span></dd>`,
+    `<dt>Borrow limit</dt><dd>${usd(limit)} USDC <span class="muted small">× ${num(s.rwa.cFactor * 100)}% × ${num(s.usdc.lFactor * 100)}%</span></dd>`,
+    `<dt>Health</dt><dd>${health === null ? "no loan" : health >= 1 ? `<span class="pill ${health < 1.1 ? "warn" : "ok"}">${num(health, 3)}</span>` : `<span class="pill bad">${num(health, 3)}: over the limit, Blend refuses</span>`}</dd>`,
+  ];
+  if (liqNav !== null && health !== null && health >= 1)
+    rows.push(`<dt>Liquidation at</dt><dd>NAV below $${usd(liqNav, 4)} <span class="muted small">a ${num((1 - liqNav / nav) * 100, 1)}% fall</span></dd>`);
+  if (bor > 0)
+    rows.push(
+      bor > free
+        ? `<dt>Pool cash</dt><dd><span class="pill bad">only ${usd(free)} USDC free to lend</span></dd>`
+        : `<dt>Interest</dt><dd>${pct(rate)} a year now, about ${usd(bor * rate)} USDC a year <span class="muted small">rate after this loan, at ${num(util * 100, 1)}% utilization; it moves with the pool</span></dd>`,
+    );
+  if (s.status > 1) rows.push(`<dt>Pool</dt><dd><span class="pill bad">${statusName(s.status)}: no new loans right now</span></dd>`);
+  out.innerHTML = rows.join("");
+}
+for (const id of ["calcCol", "calcBor"]) document.getElementById(id)!.addEventListener("input", calc);

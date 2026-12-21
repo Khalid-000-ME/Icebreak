@@ -11,7 +11,7 @@ Guide for agents and contributors working on RWA Guard.
 - `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.
 - `web/`: Vite + TypeScript app over the live contracts. `src/pages/` one entry per HTML page (`account.ts` is
   Lend & borrow, with Freighter), `src/lib/` chain reads (`chain.ts`), user transactions (`userflow.ts`, no browser
-  dependency, signer passed in), Freighter (`wallet.ts`), on-chain checks (`verify.ts`), layout and visuals, `src/styles/`.
+  dependency, signer passed in), Freighter (`wallet.ts`), on-chain checks (`verify.ts`), watcher reactions and the freeze-run replay (`watch.ts`), layout and visuals, `src/styles/`.
 - `deployments/`: public contract IDs (`testnet.json`, `markets/`) and run logs (`runs/`). No secrets.
 - `docs/TESTING.md`: the end-to-end test prompt for a browser-driving agent.
 
@@ -27,7 +27,7 @@ Guide for agents and contributors working on RWA Guard.
 - Deploy everything to testnet: `bash scripts/deploy.sh`; add a market: `bash scripts/add_market.sh <CODE>`.
 - Keeper (every market): `bash scripts/keeper.sh`. Watcher: `bash scripts/watcher.sh`.
 - Issuer actions: `bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]`,
-  `pending`, `approve <G...> [tokens]`.
+  `pending`, `approve <G...> [tokens]`, `freeze-holder <G...>`, `unfreeze-holder <G...>`.
 - User journey on testnet (needs issuer keys; DEMO26 by default): `npm run e2e`.
 - Demos: `bash scripts/demo.sh DELI26`, `bash scripts/liquidation_demo.sh` (DEMO26).
 - Web: `cd web && npm ci && npm run dev`.

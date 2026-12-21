@@ -22,13 +22,19 @@ interface State {
   busy: string | null; // label of the action in progress
   msg: { kind: "ok" | "bad" | "info"; html: string } | null;
   pending: string[]; // investors waiting for the issuer
+  holders: Holder[]; // every account with a trustline to the bond, from Horizon
   lastStatus: number | null;
   noFreighter: boolean;
   deskOpen: boolean;
   stillMissing: boolean;
   checking: boolean; // looking for Freighter
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false, checking: true };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false, checking: true };
+
+interface Holder { id: string; balance: number; authorized: boolean }
+const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+/** Names for the project's own accounts, so the issuer can tell them from investors. */
+const KNOWN: Record<string, string> = { [M.borrower]: "demo borrower", [M.lender]: "demo lender", [D.liquidator]: "approved liquidator", [D.operator]: "operator" };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fmt = (n: number, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -183,7 +189,9 @@ function connected(): string {
   const lend = `
   <div class="card"><h2>Lend USDC</h2>
     <dl class="kv"><dt>In your wallet</dt><dd>${fmt(a.usdc.balance)} USDC</dd>
-      <dt>Lent to the pool</dt><dd><b>${fmt(v.lent, 4)} USDC</b> <span class="muted small">earning interest</span></dd></dl>
+      <dt>Lent to the pool</dt><dd><b>${fmt(v.lent, 4)} USDC</b></dd>
+      <dt>Supply rate</dt><dd>${pct(s.usdc.supplyApr)} a year now${v.lent > 0 ? ` <span class="muted small">≈ ${fmt(v.lent * s.usdc.supplyApr)} USDC a year on your ${fmt(v.lent)}</span>` : ""}</dd>
+      <dt>Pool cash</dt><dd>${fmt(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC <span class="muted small">free to withdraw now; the rest is lent out</span></dd></dl>
     <div class="acct-row"><input id="lendAmt" data-preview="supply" type="number" min="0" step="1" placeholder="USDC">
       <button class="btn primary sm" data-act="supply">Lend</button>
       <button class="btn ghost sm" data-act="withdraw">Withdraw</button>
@@ -197,7 +205,9 @@ function connected(): string {
       <dt>Posted as collateral</dt><dd>${fmt(v.collateral)} ${M.code}</dd>
       <dt>You owe</dt><dd><b>${fmt(v.debt, 4)} USDC</b></dd>
       <dt>Borrow limit</dt><dd>${fmt(v.limit)} USDC <span class="muted small">${M.code} × NAV × ${Math.round(s.rwa.cFactor * 100)}% × ${Math.round(s.usdc.lFactor * 100)}%</span></dd>
-      <dt>Health</dt><dd>${healthText(v.health)}</dd></dl>
+      <dt>Health</dt><dd>${healthText(v.health)}</dd>
+      <dt>Borrow rate</dt><dd>${pct(s.usdc.borrowApr)} a year now${v.debt > 0 ? ` <span class="muted small">≈ ${fmt(v.debt * s.usdc.borrowApr)} USDC a year on your loan</span>` : ""}</dd>
+      ${v.debt > 0 && v.limit > 0 && s.rwaPrice ? `<dt>Liquidation at</dt><dd>NAV below $${fmt((Number(s.rwaPrice.price) / 1e7) * (v.debt / v.limit), 4)} <span class="muted small">today $${fmt(Number(s.rwaPrice.price) / 1e7, 4)}</span></dd>` : ""}</dl>
     ${v.debt > 0 ? `<div class="bar"><span style="width:${Math.min(100, (v.debt / Math.max(v.limit, 1e-9)) * 100)}%"></span></div><p class="small muted">${fmt((v.debt / Math.max(v.limit, 1e-9)) * 100, 0)}% of your limit used. Above 100% the loan can be liquidated, and only buyers the issuer approved can take the collateral.</p>` : ""}
     ${rwa.authorized
       ? `<div class="acct-row"><input id="colAmt" data-preview="addCollateral" type="number" min="0" step="1" placeholder="${M.code}">
@@ -230,7 +240,23 @@ function issuerDesk(): string {
     read live from Horizon. The issuer approves with their own key, which never touches this site:</p>
     ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 100</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
     <p class="small muted">The optional last number is the bond allocation the issuer sends after approval, in whole tokens (100 = 100 ${M.code}).</p>
+    <h3 style="margin-top:18px">Holders</h3>
+    <p class="small">Every account that can hold ${M.code}, read from Horizon. The issuer can freeze any of them, or claw tokens back, and RWA Guard reacts if it touches the pool's own ${M.code}.</p>
+    ${holdersTable()}
   </details>`;
+}
+
+function holdersTable(): string {
+  const rows = S.holders.filter((h) => h.authorized || h.balance > 0);
+  if (!rows.length) return `<p class="muted small">No holders yet.</p>`;
+  return `<table class="stack"><thead><tr><th>Account</th><th class="num">${M.code}</th><th>State</th><th>Issuer command</th></tr></thead><tbody>${rows
+    .map(
+      (h) => `<tr><td data-l="Account">${link("account", h.id, short(h.id))}${KNOWN[h.id] ? ` <span class="muted small">${KNOWN[h.id]}</span>` : ""}</td>
+      <td class="num" data-l="${M.code}">${fmt(h.balance)}</td>
+      <td data-l="State">${h.authorized ? `<span class="pill ok">approved</span>` : `<span class="pill bad">frozen</span>`}</td>
+      <td data-l="Command"><code class="small">bash scripts/issuer.sh ${M.code} ${h.authorized ? "freeze-holder" : "unfreeze-holder"} ${h.id}</code></td></tr>`,
+    )
+    .join("")}</tbody></table>`;
 }
 
 // ---------- live preview: Blend runs the request without anyone signing ----------
@@ -388,9 +414,12 @@ function say(kind: "ok" | "bad" | "info", html: string) {
 async function loadPending() {
   const [code, issuer] = M.rwa_asset.split(":");
   const r = await fetch(`${U.HORIZON_URL}/accounts?asset=${code}:${issuer}&limit=200`).then((x) => x.json());
-  S.pending = r._embedded.records
-    .filter((a: any) => a.balances.some((b: any) => b.asset_code === code && b.asset_issuer === issuer && b.is_authorized === false))
-    .map((a: any) => a.id);
+  S.holders = r._embedded.records.flatMap((a: any) => {
+    const b = a.balances.find((x: any) => x.asset_code === code && x.asset_issuer === issuer);
+    return b ? [{ id: a.id, balance: Number(b.balance), authorized: b.is_authorized === true }] : [];
+  });
+  // A request is a trustline the issuer never approved: not authorized and nothing in it yet.
+  S.pending = S.holders.filter((h) => !h.authorized && h.balance === 0).map((h) => h.id);
 }
 
 async function refresh() {

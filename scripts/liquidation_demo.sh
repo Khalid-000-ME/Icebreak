@@ -5,7 +5,7 @@
 #   3. guard.start_liquidation opens Blend's Dutch auction; wait 200 ledgers for the full lot.
 #   4. An account the issuer never authorized tries to fill: refused (NotAuthorizedByIssuer, #2).
 #   5. The issuer-authorized liquidator fills: repays the debt, receives the DEMO26.
-# Output: deployments/liquidation-run.txt
+# Output: deployments/runs/liquidation-run.txt
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source scripts/params.sh
@@ -15,7 +15,7 @@ source "scripts/markets/$M.sh"
 POOL=$(mkt $M pool); GUARD=$(mkt $M guard); RWA=$(mkt $M rwa); ORACLE=$(mkt $M nav_oracle)
 BOR=$(mkt $M borrower_key); B=$(mkt $M borrower); ISS=$(mkt $M issuer_key); LIQ=$(shared liquidator)
 key outsider; OUT=$(addr outsider)
-exec > >(tee deployments/liquidation-run.txt) 2>&1
+exec > >(tee deployments/runs/liquidation-run.txt) 2>&1
 step() { printf '\n== %s\n' "$*"; }
 run() { local id=$1 src=$2; shift 2; stellar contract invoke --id "$id" --source "$src" $N -- "$@" 2>&1 \
   | grep -E 'tx/|^\{|^"|^[0-9-]|rror' | sed -E 's#.*explorer/testnet/tx/#tx #'; }

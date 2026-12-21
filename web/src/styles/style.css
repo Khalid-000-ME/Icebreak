@@ -258,3 +258,39 @@ dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
   .reveal { opacity: 1; transform: none; }
   .ticker .track, .tiles .track { animation: none; }
 }
+
+/* ---------- verify ---------- */
+.score { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); background: #fff; border-radius: var(--radius); margin-bottom: 40px; }
+.score > div { padding: 24px; border-right: 1px solid var(--line); }
+.score > div:last-child { border-right: 0; }
+.score .v { font-size: 44px; font-weight: 300; letter-spacing: -0.05em; line-height: 1; }
+.score .v small { font-size: 18px; color: var(--ink-3); letter-spacing: 0; }
+.score .l { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.vgroup { margin-bottom: 36px; }
+.vrow { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.vrow b { font-weight: 500; }
+.vrow .pill { justify-self: start; margin-top: 2px; }
+button.btn { font-family: inherit; cursor: pointer; }
+@media (max-width: 700px) { .score { grid-template-columns: 1fr 1fr; } .vrow { grid-template-columns: 1fr; } }
+
+/* ---------- responsive fixes ---------- */
+.card { overflow-x: auto; }
+.mnav { display: none; }
+@media (max-width: 900px) {
+  header.site .bar { gap: 12px; }
+  header.site .bar .btn { display: none; }
+  .mnav { display: flex; gap: 2px; overflow-x: auto; margin-left: auto; }
+  .mnav a { font-size: 13px; padding: 6px 9px; color: var(--ink-2); white-space: nowrap; }
+  .mnav a.on { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  .hero canvas { opacity: 0.35; right: -40vw; width: 110vw; height: 110vw; }
+  .hero-foot { flex-direction: column; align-items: flex-start; }
+  .block { padding: 80px 0; }
+  .cta-box { padding: 56px 24px; }
+  .cta-box canvas { opacity: 0.25; width: 100%; }
+}
+.reacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; margin-bottom: 24px; }
+.reacts > div { padding: 20px 24px; border-right: 1px solid var(--line); }
+.reacts > div:last-child { border-right: 0; }
+.reacts .v { font-size: 32px; font-weight: 300; letter-spacing: -0.04em; }
+.reacts .l { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 700px) { .reacts { grid-template-columns: 1fr 1fr; } }

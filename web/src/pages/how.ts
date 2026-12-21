@@ -1,7 +1,7 @@
-import { MARKETS } from "./chain";
+import { MARKETS } from "../lib/chain";
 
 const D = MARKETS.find((m) => m.code === "DELI26") ?? MARKETS[0];
-import { layout, link } from "./layout";
+import { layout, link } from "../lib/layout";
 
 const page = layout("how.html");
 page.innerHTML = `

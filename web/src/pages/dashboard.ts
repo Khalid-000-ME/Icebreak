@@ -1,5 +1,5 @@
-import { D, MARKETS, currentMarket, snapshot, statusName, Snapshot } from "./chain";
-import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "./layout";
+import { D, MARKETS, currentMarket, snapshot, statusName, Snapshot } from "../lib/chain";
+import { ago, layout, link, num, riskPill, showError, statusPill, usd } from "../lib/layout";
 
 const M = currentMarket();
 const page = layout("dashboard.html");

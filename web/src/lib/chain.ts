@@ -10,7 +10,7 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import dep from "../../deployments/testnet.json";
+import dep from "../../../deployments/testnet.json";
 
 export const D = dep;
 
@@ -21,7 +21,7 @@ export interface Market {
   /** Guards replaced by scripts/replace_guard.sh; their events stay in the feed. */
   previous_guards?: string[];
 }
-const files = import.meta.glob<Market>("../../deployments/markets/*.json", { eager: true, import: "default" });
+const files = import.meta.glob<Market>("../../../deployments/markets/*.json", { eager: true, import: "default" });
 export const MARKETS: Market[] = Object.values(files).sort((a, b) => a.code.localeCompare(b.code));
 /** Market chosen with ?m=CODE, else the first (DELI26). */
 export function currentMarket(): Market {

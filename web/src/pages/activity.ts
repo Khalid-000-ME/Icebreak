@@ -1,11 +1,12 @@
-import { events } from "./chain";
-import { layout, link, showError } from "./layout";
+import { events } from "../lib/chain";
+import { layout, link, showError } from "../lib/layout";
 
 const page = layout("activity.html");
 page.innerHTML = `
   <div class="page-head"><div><div class="eyebrow">On-chain events</div><h1>Activity</h1>
   <p class="lede" style="margin:0">Every action by the issuers, the keeper, the watcher and the guards, read from contract events on testnet.
   Click a transaction to verify it on the explorer.</p></div></div>
+  <div id="reacts"></div>
   <div class="card"><div id="feed"><div class="loading">Reading events from the RPC…</div></div></div>`;
 
 const TONE: Record<string, string> = {
@@ -25,7 +26,14 @@ const TONE: Record<string, string> = {
   try {
     const list = await events();
     if (!list.length) {
-      feed.innerHTML = `<p class="muted">No events in the RPC's retention window yet.</p>`;
+      const rs = list.filter((e) => e.reactedIn !== undefined).map((e) => e.reactedIn!);
+    if (rs.length)
+      document.getElementById("reacts")!.innerHTML = `<div class="reacts">
+        <div><div class="v">${rs.length}</div><div class="l">automatic guard reactions</div></div>
+        <div><div class="v">${Math.min(...rs)} s</div><div class="l">fastest</div></div>
+        <div><div class="v">${(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1)} s</div><div class="l">average</div></div>
+        <div><div class="v">${list.length}</div><div class="l">events on-chain</div></div></div>`;
+    feed.innerHTML = `<p class="muted">No events in the RPC's retention window yet.</p>`;
       return;
     }
     feed.innerHTML = `

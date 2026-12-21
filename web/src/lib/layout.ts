@@ -1,4 +1,4 @@
-import "./style.css";
+import "../styles/style.css";
 import { D, EXPLORER, MARKETS, statusName } from "./chain";
 
 const PAGES: [string, string][] = [
@@ -6,6 +6,7 @@ const PAGES: [string, string][] = [
   ["dashboard.html", "Dashboard"],
   ["activity.html", "Activity"],
   ["how.html", "How it works"],
+  ["verify.html", "Verify"],
 ];
 
 // Geist from Google Fonts; the stack falls back to system fonts if it can't load.
@@ -31,6 +32,7 @@ export function layout(current: string, landing = false): HTMLElement {
     <header class="site"><div class="bar">
       <a class="brand" href="./index.html">${LOGO}RWA Guard<sup>TM</sup></a>
       <nav class="main">${nav}</nav>
+      <nav class="mnav">${nav}</nav>
       <span class="net"><span class="dot"></span>testnet · live</span>
       <a class="btn primary sm" href="./dashboard.html">Open dashboard <span class="arr">→</span></a>
     </div></header>

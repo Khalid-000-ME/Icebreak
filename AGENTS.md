@@ -8,8 +8,10 @@ Guide for agents and contributors working on RWA Guard.
 - `wasm/`: Blend v2 and comet wasm exactly as installed on testnet (`sha256sum -c wasm/SHA256SUMS`).
 - `scripts/`: testnet deploy and operations (bash, Stellar CLI 30+). Markets: `scripts/markets/<CODE>.sh`.
 - `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.
-- `web/`: read-only Vite + TypeScript app over the live contracts.
-- `deployments/`: public contract IDs and run logs. No secrets.
+- `web/`: read-only Vite + TypeScript app over the live contracts. `src/pages/` one entry per HTML page,
+  `src/lib/` chain reads (`chain.ts`), on-chain checks (`verify.ts`), layout and canvas visuals, `src/styles/`.
+- `deployments/`: public contract IDs (`testnet.json`, `markets/`) and run logs (`runs/`). No secrets.
+- `docs/TESTING.md`: the end-to-end test prompt for a browser-driving agent.
 
 ## Setup
 - Rust stable with `wasm32v1-none`, Stellar CLI, Node 22.

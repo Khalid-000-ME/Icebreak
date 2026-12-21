@@ -3,7 +3,7 @@
 // Stellar Asset Contract (set_authorized, clawback, mint touching the pool) and
 // NAV oracle (nav_published). On a match it calls that market's guard.sync,
 // which anyone may call: the watcher key has no special role.
-// Each reaction is appended to deployments/watcher-log.jsonl.
+// Each reaction is appended to deployments/runs/watcher-log.jsonl.
 //   WATCHER_SECRET=S... node watcher.mjs      (scripts/watcher.sh sets it)
 import { readFileSync, readdirSync, appendFileSync } from "node:fs";
 import { Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
@@ -64,7 +64,7 @@ for (;;) {
         sync_tx: s.hash, sync_ledger: s.ledger, status_before: s.out.status_before,
         status_after: s.out.status_after, latency_s: latency,
       };
-      appendFileSync(new URL("watcher-log.jsonl", ROOT), JSON.stringify(row) + "\n");
+      appendFileSync(new URL("runs/watcher-log.jsonl", ROOT), JSON.stringify(row) + "\n");
       log(`${m.code}: pool status ${row.status_before} -> ${row.status_after}, ${latency}s after the ${why}`);
     }
   } catch (e) {

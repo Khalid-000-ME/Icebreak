@@ -1,7 +1,7 @@
-import { MARKETS, snapshot, statusName, Snapshot, EXPLORER } from "./chain";
-import { layout, reveal, usd, ago, short } from "./layout";
-import { guardRings, funnel } from "./fx";
-import watcherLog from "../../deployments/watcher-log.jsonl?raw";
+import { MARKETS, snapshot, statusName, Snapshot, EXPLORER } from "../lib/chain";
+import { layout, reveal, usd, ago, short } from "../lib/layout";
+import { guardRings, funnel } from "../lib/fx";
+import watcherLog from "../../../deployments/runs/watcher-log.jsonl?raw";
 
 // The watcher's real reactions on testnet (written by watcher/watcher.mjs).
 const reactions = watcherLog
@@ -191,6 +191,13 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
 (async () => {
   const now = Math.floor(Date.now() / 1000);
   const snaps: Snapshot[] = await Promise.all(MARKETS.map((m) => snapshot(m))).catch(() => []);
+  if (!snaps.length) {
+    const msg = `<div class="error" style="margin:16px">Could not reach Stellar testnet RPC just now. Reload to read the contracts again.</div>`;
+    document.getElementById("ticker")!.innerHTML = `<div class="tick"><span class="l">Live figures unavailable: testnet RPC did not answer</span></div>`;
+    document.getElementById("status")!.innerHTML = msg;
+    document.getElementById("markets")!.innerHTML = msg;
+    return;
+  }
   const ticks: [string, string, string][] = [];
   snaps.forEach((s, i) => {
     const c = MARKETS[i].code;

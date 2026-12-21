@@ -103,7 +103,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 
 ### Live run 1: issuer powers on DELI26
 
-`scripts/demo.sh DELI26`, full output in [deployments/demo-run.txt](deployments/demo-run.txt). The watcher was running, so each status change was made by whichever `sync` landed first: the script's own call or the watcher's.
+`scripts/demo.sh DELI26`, full output in [deployments/runs/demo-run.txt](deployments/runs/demo-run.txt). The watcher was running, so each status change was made by whichever `sync` landed first: the script's own call or the watcher's.
 
 | Step | Transaction |
 |---|---|
@@ -121,7 +121,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 
 ### Live run 2: the watcher, with no manual sync
 
-`issuer.sh DELI26 freeze --no-sync`, then `unfreeze --no-sync`. Nobody called `sync`; the watcher did, one ledger later. Every reaction is logged in [deployments/watcher-log.jsonl](deployments/watcher-log.jsonl).
+`issuer.sh DELI26 freeze --no-sync`, then `unfreeze --no-sync`. Nobody called `sync`; the watcher did, one ledger later. Every reaction is logged in [deployments/runs/watcher-log.jsonl](deployments/runs/watcher-log.jsonl).
 
 | Issuer action | Watcher's `sync` | Pool status | Reaction |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 
 ### Live run 3: liquidation on DEMO26
 
-`scripts/liquidation_demo.sh`, full output in [deployments/liquidation-run.txt](deployments/liquidation-run.txt).
+`scripts/liquidation_demo.sh`, full output in [deployments/runs/liquidation-run.txt](deployments/runs/liquidation-run.txt).
 
 | Step | Transaction |
 |---|---|
@@ -174,7 +174,7 @@ Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at l
 cd web && npm install && npm run dev
 ```
 
-Pages: **Overview**, **Dashboard** (per market: pool status, risk breakdown, the borrower's loan, prices, reserves), **Activity** (every issuer, keeper, watcher and guard event across both markets, with the guard's reaction time) and **How it works**. CI runs the tests and both builds; [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes the web app to GitHub Pages.
+Pages: **Overview**, **Verify** (re-checks every claim live from your browser: each pool's code hash against Blend's official wasm, guard admin, issuer flags, NAV freshness, status rules and the live-run transactions), **Dashboard** (per market: pool status, risk breakdown, the borrower's loan, prices, reserves), **Activity** (every issuer, keeper, watcher and guard event across both markets, with the guard's reaction time) and **How it works**. CI runs the tests and both builds; [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes the web app to GitHub Pages.
 
 ## Status and limits
 

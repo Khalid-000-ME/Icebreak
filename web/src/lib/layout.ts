@@ -20,9 +20,13 @@ function fonts() {
   document.head.appendChild(l);
 }
 
-export const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d="M12 2.5 20 5.5v6.2c0 4.7-3.3 8.5-8 9.8-4.7-1.3-8-5.1-8-9.8V5.5l8-3Z" stroke="currentColor" stroke-width="1.5"/>
-  <path d="M8.5 12.2 11 14.6l4.6-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// Logo: a bond certificate on a shield (a tokenized bond, guarded). The certificate takes the
+// background colour (--logo-bg) so the mark works on light and dark surfaces.
+export const LOGO = `<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+  <path d="M24 4 40 10v13c0 10-7 17.5-16 21C15 40.5 8 33 8 23V10z" fill="currentColor"/>
+  <path d="M16 14h11l5 5v13H16z" fill="var(--logo-bg, #fff)"/>
+  <path d="M27 14v5h5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <path d="M19 23h10M19 27h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 export function layout(current: string, landing = false): HTMLElement {
   fonts();
@@ -41,7 +45,7 @@ export function layout(current: string, landing = false): HTMLElement {
     <main class="${landing ? "landing" : ""}"><div id="page" class="${landing ? "" : "wrap"}"></div></main>
     <footer class="site"><div class="wrap">
       <div class="cols">
-        <div><a class="brand" href="./index.html" style="color:#fff">${LOGO}RWA Guard</a>
+        <div><a class="brand" href="./index.html" style="color:#fff;--logo-bg:#0d0c0b">${LOGO}RWA Guard</a>
           <p class="big">Risk controls for Blend lending pools whose collateral is a regulated real-world asset.
           Every figure on this site is read live from Stellar testnet.</p></div>
         <div><h4>Product</h4>${PAGES.map(([h, l]) => `<a href="./${h}">${l}</a>`).join("")}</div>

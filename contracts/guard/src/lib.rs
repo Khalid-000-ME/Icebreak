@@ -361,7 +361,9 @@ impl Guard {
             panic_with_error!(&e, GuardError::BadInput);
         }
         let sac = token::StellarAssetClient::new(&e, &c.rwa);
-        if !sac.authorized(&liquidator) {
+        // An account with no trustline makes authorized() trap (SAC error #13); that is
+        // "not authorized by the issuer" too.
+        if !matches!(sac.try_authorized(&liquidator), Ok(Ok(true))) {
             panic_with_error!(&e, GuardError::NotAuthorizedByIssuer);
         }
         let risk = compute_risk(&e, &c);

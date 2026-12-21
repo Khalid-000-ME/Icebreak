@@ -44,7 +44,8 @@ let start = (await server.getLatestLedger()).sequence;
 log(`watching ${markets.map((m) => m.code).join(", ")} from ledger ${start} as ${me.publicKey()}`);
 for (;;) {
   try {
-    const filters = [{ type: "contract", contractIds: [...byContract.keys()] }];
+    const ids = [...byContract.keys()]; // RPC: at most 5 IDs per filter
+    const filters = Array.from({ length: Math.ceil(ids.length / 5) }, (_, i) => ({ type: "contract", contractIds: ids.slice(i * 5, i * 5 + 5) }));
     const res = await server.getEvents(cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 });
     cursor = res.cursor ?? cursor;
     const due = new Map(); // market code -> first triggering event this round

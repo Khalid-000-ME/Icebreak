@@ -10,3 +10,19 @@ tx f92eae76ee0ffae5027553f7a00cddd9cb5abf8c395d80c2203990de136d43dc
 tx da23d8a23ba68b35268ecd008e13069c98421318a1fad14b7fd9b4981a4d7987
 6364659
 auction opened at ledger 6364658; waiting 200 ledgers (~17 min)
+
+== Keep Reflector's USDC price and the NAV fresh, then an unauthorized account tries to fill
+tx de740fcce02250c9e96c38b6bc750f2a709c49ac8945274ac2ddc80e7cdec7c2
+❌ error: transaction simulation failed: HostError: Error(Contract, #13)
+
+== Issuer-authorized liquidator fills
+liquidator DEMO26 before: "0"
+tx d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965
+"2000000000"
+liquidator DEMO26 after:  "2000000000"
+
+== Borrower position after
+{"collateral":{},"liabilities":{},"supply":{}}
+
+== Re-run on the fixed guard CBRNVQ5QMX3FSK5TEP3BTCPLG3H76RFEWHSRAGOU3AYYEVPH7XOK3HPM (replace_guard.sh): the same outsider, no trustline
+❌ error: transaction simulation failed: HostError: Error(Contract, #2)

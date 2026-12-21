@@ -74,6 +74,8 @@ The **keeper** ([scripts/keeper.sh](scripts/keeper.sh)) runs at least daily:
 2. Republishes the issuer's NAV.
 3. Calls `sync`.
 
+The **watcher** ([watcher/watcher.mjs](watcher/watcher.mjs)) closes the gap between keeper runs. Every 5 seconds it reads each market's asset and oracle events. When an issuer freezes, claws back, mints into the pool or publishes a NAV, it calls that market's `sync` with a key that has no special role. Measured on testnet, the pool changes status one ledger (about 5 s) after the issuer acts.
+
 ## Blend
 
 The pool runs on **Blend v2's own contracts**: the pool, backstop, pool factory and emitter wasm installed on testnet, deployed from their hashes (see [wasm/SHA256SUMS](wasm/SHA256SUMS)), plus Blend's comet LP.
@@ -82,73 +84,107 @@ A new Blend pool only lends once its backstop holds roughly 160k BLND of LP. Ble
 
 ## Testnet deployment
 
-All IDs are in [deployments/testnet.json](deployments/testnet.json).
+Two guarded markets run on one self-deployed Blend instance. Each has its own asset, issuer, NAV oracle, Blend pool, backstop deposit and guard:
 
-| Contract | ID |
-|---|---|
-| Guard | [`CDQTZWPO2X2ENUE4VPYEOHZKUGXUUSLF2EUEJFV3P3RNS57F7FYAZ4UO`](https://stellar.expert/explorer/testnet/contract/CDQTZWPO2X2ENUE4VPYEOHZKUGXUUSLF2EUEJFV3P3RNS57F7FYAZ4UO) |
-| Blend pool | [`CDJOK5675CG2QBRY5OJICOCM2CJMMTPHYVPRWTOSPZ5AUJHXN562NWE2`](https://stellar.expert/explorer/testnet/contract/CDJOK5675CG2QBRY5OJICOCM2CJMMTPHYVPRWTOSPZ5AUJHXN562NWE2) |
-| nav_oracle | [`CAWHYZAIZYM2I6USXLMGI346NZVI4KTEXGH2INUHPTDM2KUHJKKO4ZQY`](https://stellar.expert/explorer/testnet/contract/CAWHYZAIZYM2I6USXLMGI346NZVI4KTEXGH2INUHPTDM2KUHJKKO4ZQY) |
-| DELI26 (SAC) | [`CCPV227UHQBSCVQ4LMUYEH3Y5O2HGEWJKNNZO7NTNSA3373M7KMWFGD6`](https://stellar.expert/explorer/testnet/contract/CCPV227UHQBSCVQ4LMUYEH3Y5O2HGEWJKNNZO7NTNSA3373M7KMWFGD6) |
-| DELI26 issuer | [`GAH3S7C23AUPTBQISSTEJKBDM6OAAS6S7DPX2K4RKVGJ5AVFUHUHKH6A`](https://stellar.expert/explorer/testnet/account/GAH3S7C23AUPTBQISSTEJKBDM6OAAS6S7DPX2K4RKVGJ5AVFUHUHKH6A) |
-| Blend backstop | [`CASD4U4XZENQXVMRAKII7QV2YNHTSHBJQ7IPBR3FJT5DB46S5WQW6XZM`](https://stellar.expert/explorer/testnet/contract/CASD4U4XZENQXVMRAKII7QV2YNHTSHBJQ7IPBR3FJT5DB46S5WQW6XZM) |
-| Blend pool factory | [`CDJT2XGDSJG6UYJCQTOLOJQNNC7D6UHRPIODY7I5VQ7UPSO76WRVGUAK`](https://stellar.expert/explorer/testnet/contract/CDJT2XGDSJG6UYJCQTOLOJQNNC7D6UHRPIODY7I5VQ7UPSO76WRVGUAK) |
+- **DELI26**, the Corner Deli LLC revenue bond. NAV 1.00.
+- **DEMO26**, a demo test bond, **not a real business**. It exists so a liquidation can run live, by lowering its NAV, without touching DELI26.
 
-Live run of `scripts/demo.sh` (full output in [deployments/demo-run.txt](deployments/demo-run.txt)):
+Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-market IDs in [deployments/markets/](deployments/markets/).
+
+| Contract | DELI26 | DEMO26 |
+|---|---|---|
+| Guard (pool admin) | [`CDLBFDKL…`](https://stellar.expert/explorer/testnet/contract/CDLBFDKLUGI2TDGSNQFL2VTXSFY6KIC7AZQOVHVA3OBYFQIX6TLF7RFZ) | [`CBRNVQ5Q…`](https://stellar.expert/explorer/testnet/contract/CBRNVQ5QMX3FSK5TEP3BTCPLG3H76RFEWHSRAGOU3AYYEVPH7XOK3HPM) |
+| Blend pool | [`CDT4CNVT…`](https://stellar.expert/explorer/testnet/contract/CDT4CNVTAHDYPZF277ZIUSNKNXQGCOYVDAX6KFOWCORADLQPP3W3JVCH) | [`CAHZBQ3J…`](https://stellar.expert/explorer/testnet/contract/CAHZBQ3JZQKTBLRTCNVDYZLQTZNSMVR6CYGTUMWVVSJLTHHIZJ7ZXW4S) |
+| nav_oracle | [`CA3K4KFM…`](https://stellar.expert/explorer/testnet/contract/CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY) | [`CDOXWTWV…`](https://stellar.expert/explorer/testnet/contract/CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2) |
+| Asset (SAC) | [`CBV3OHND…`](https://stellar.expert/explorer/testnet/contract/CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ) | [`CCLNJ277…`](https://stellar.expert/explorer/testnet/contract/CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF) |
+| Issuer | [`GAZKHA6Q…`](https://stellar.expert/explorer/testnet/account/GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N) | [`GB4AKNCE…`](https://stellar.expert/explorer/testnet/account/GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ) |
+
+Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63).
+
+### Live run 1: issuer powers on DELI26
+
+`scripts/demo.sh DELI26`, full output in [deployments/demo-run.txt](deployments/demo-run.txt). The watcher was running, so each status change was made by whichever `sync` landed first: the script's own call or the watcher's.
 
 | Step | Transaction |
 |---|---|
-| Deli posts 1,000 DELI26 and borrows 400 USDC | [`8308c854…`](https://stellar.expert/explorer/testnet/tx/8308c8541201d8f74f06ccd05f6ebeae03fdba979b327eb77c9ee816afdc0fc6) |
-| Issuer freezes the pool's DELI26 | [`7f4cb3cf…`](https://stellar.expert/explorer/testnet/tx/7f4cb3cfaa3dab1653b1661fbd1c0a6319bef16827e86a299347ea0b3ece6f57) |
-| `sync`: frozen, pool status 0 → 4 | [`66248640…`](https://stellar.expert/explorer/testnet/tx/66248640ba424ade2d999fa0c8a107e5818a9f2a9fe5ac30a144450e0cab7958) |
-| Deli borrows 50 USDC within its limit | refused: Blend `InvalidPoolStatus` (#1206) |
-| Issuer unfreezes | [`8151fd98…`](https://stellar.expert/explorer/testnet/tx/8151fd98c86eb831badd17be9cdb34467b89419689c7a330a049bea07c38226c) |
-| `sync`: pool status 4 → 0 | [`bd496202…`](https://stellar.expert/explorer/testnet/tx/bd4962023755f796dfe51b3b06e9f45979ff4a2dc1266825ef5bba7ae425c070) |
-| Same 50 USDC borrow succeeds | [`9f89f72e…`](https://stellar.expert/explorer/testnet/tx/9f89f72e2015646b310a3241833d2c03c2404db4e42577cd2cdd0a40f86a5b08) |
-| Issuer claws 100 DELI26 out of the pool | [`0837f388…`](https://stellar.expert/explorer/testnet/tx/0837f3888c7c6b8af79f6be559cab033c2d6295c260cf9958df4ed03154c9cf9) |
-| `sync`: shortfall 100 DELI26, status 0 → 4 | [`c49392ba…`](https://stellar.expert/explorer/testnet/tx/c49392ba589c97cab3ac50193cd849d5999e40298fe5b5825695c4a3edf5ca1a) |
-| Issuer restores 100 DELI26 to the pool | [`c8c2350d…`](https://stellar.expert/explorer/testnet/tx/c8c2350d600caede7566d2fdf8e1a441bc58637da6b7a2a4ef1e24b2df420e62) |
-| `sync`: shortfall cleared, status 4 → 0 | [`4ce1a9ae…`](https://stellar.expert/explorer/testnet/tx/4ce1a9ae3cc912240b2c8bfd51cad72cbff017f21cdcd370c2a4f6a3027d3cc7) |
+| Borrower posts 1,000 DELI26 and borrows 400 USDC | [`ed6529cb…`](https://stellar.expert/explorer/testnet/tx/ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a) |
+| Issuer freezes the pool's DELI26 | [`c935f3be…`](https://stellar.expert/explorer/testnet/tx/c935f3be9c66e138fa9bce269fd06b25ca7d1553dc8420095a5ccbf3a30d8bc2) |
+| `sync`: frozen, pool status 0 → 4 | [`af37969e…`](https://stellar.expert/explorer/testnet/tx/af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952) |
+| Borrower borrows 50 USDC within its limit | refused: Blend `InvalidPoolStatus` (#1206) |
+| Issuer unfreezes | [`254876c4…`](https://stellar.expert/explorer/testnet/tx/254876c43844519e6f69699394aa607ad7a5e9636dbfa49fc0acf52e44288206) |
+| Watcher's `sync`: pool status 4 → 0 | [`fd84852e…`](https://stellar.expert/explorer/testnet/tx/fd84852e9ed9b51568a6765a19909ab7de0ecb4ace1763a6dfb823a3dbb4dace) |
+| Same 50 USDC borrow succeeds | [`8ac0fb23…`](https://stellar.expert/explorer/testnet/tx/8ac0fb23f372aadf90a6fcedca87f403c1c634de789536ed0cbbd71076ac50ea) |
+| Issuer claws 100 DELI26 out of the pool | [`474b5630…`](https://stellar.expert/explorer/testnet/tx/474b563067c786706129d2480ea713e9303c39f52c6c627f6264bc138bfdbc5f) |
+| Watcher's `sync`: shortfall 100 DELI26, status 0 → 4 | [`09d7c137…`](https://stellar.expert/explorer/testnet/tx/09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649) |
+| Issuer restores 100 DELI26 to the pool | [`b60f1f0a…`](https://stellar.expert/explorer/testnet/tx/b60f1f0acf2d9aced13c72108bf78137feaa6a90323f38428c6b76fa0e3d74b1) |
+| `sync`: shortfall cleared, status 4 → 0 | [`d8e69f2d…`](https://stellar.expert/explorer/testnet/tx/d8e69f2dbd82355f42856d4d1438d17cc1b6b40e621b083720b40c07bbd4fa74) |
+
+### Live run 2: the watcher, with no manual sync
+
+`issuer.sh DELI26 freeze --no-sync`, then `unfreeze --no-sync`. Nobody called `sync`; the watcher did, one ledger later. Every reaction is logged in [deployments/watcher-log.jsonl](deployments/watcher-log.jsonl).
+
+| Issuer action | Watcher's `sync` | Pool status | Reaction |
+|---|---|---|---|
+| Freeze [`26f307a4…`](https://stellar.expert/explorer/testnet/tx/26f307a437d1ea2d110aadb58fd3a0dcca691d885dc57b5c7ab9f83e63b8d834) | [`34913af3…`](https://stellar.expert/explorer/testnet/tx/34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484) | 0 → 4 | 5 s (1 ledger) |
+| Unfreeze [`af5863fa…`](https://stellar.expert/explorer/testnet/tx/af5863fa3c058bdc585f6f19c64525dc30b00556fc6c32b6ff3c897219b5feea) | [`b332720e…`](https://stellar.expert/explorer/testnet/tx/b332720e84047f1177b420f3d6493ff6df92f358552fd7ef6c8b233fdeb5962c) | 4 → 0 | 5 s (1 ledger) |
+
+### Live run 3: liquidation on DEMO26
+
+`scripts/liquidation_demo.sh`, full output in [deployments/liquidation-run.txt](deployments/liquidation-run.txt).
+
+| Step | Transaction |
+|---|---|
+| Borrower posts 200 DEMO26 (limit 100 USDC) and borrows 90 USDC | [`88fb52d1…`](https://stellar.expert/explorer/testnet/tx/88fb52d14a68b26538700995db2b110c43a1947e8c72601394a5412fdb9e21c8) |
+| DEMO26 issuer publishes NAV 0.50: limit falls to 50 USDC | [`f92eae76…`](https://stellar.expert/explorer/testnet/tx/f92eae76ee0ffae5027553f7a00cddd9cb5abf8c395d80c2203990de136d43dc) |
+| `guard.start_liquidation` opens Blend's auction | [`da23d8a2…`](https://stellar.expert/explorer/testnet/tx/da23d8a23ba68b35268ecd008e13069c98421318a1fad14b7fd9b4981a4d7987) |
+| 200 ledgers later, an account the issuer never authorized tries to fill | refused: `NotAuthorizedByIssuer` (#2)* |
+| Issuer-authorized liquidator fills: repays the debt, receives all 200 DEMO26 | [`d8604478…`](https://stellar.expert/explorer/testnet/tx/d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965) |
+| Borrower position after | empty |
+
+\* This run found a bug. An account with **no trustline** made the asset contract trap (`#13`) before the guard could answer, so the fill was refused for the wrong reason. The guard now treats that case as unauthorized; there's a regression test. Both live guards were upgraded with [scripts/replace_guard.sh](scripts/replace_guard.sh), a pool-admin handover from the old guard to the new one, with pools and positions untouched. The same attempt on the new guard returns `#2`.
 
 ## How to run
 
-Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, `bash`, `curl` and `openssl`. You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
+Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22, `bash`, `curl` and `openssl`. You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
 
 ```bash
-cargo test                # 12 tests; guard tests run against Blend's real v2 wasm
-bash scripts/deploy.sh    # deploy the full stack to testnet with your own keys; writes deployments/testnet.json
-bash scripts/demo.sh      # the demo: borrow, issuer freeze/unfreeze, clawback/restore, with guard syncs
+cargo test                          # guard tests run against Blend's real v2 wasm
+bash scripts/deploy.sh              # Blend instance + every market in scripts/markets/; writes deployments/
+bash scripts/watcher.sh             # real-time watcher: syncs a guard seconds after an issuer action
+bash scripts/demo.sh DELI26         # live run 1
+bash scripts/liquidation_demo.sh    # live run 3 (DEMO26, ~20 min)
 ```
+
+Operations, once `deploy.sh` has run:
+
+```bash
+bash scripts/keeper.sh [CODE]                         # attest flags, republish NAV, sync: at least daily
+bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]
+bash scripts/liquidate.sh <CODE> start <borrower> [percent]
+bash scripts/liquidate.sh <CODE> fill  <borrower> <max_repay>
+bash scripts/add_market.sh <CODE>                     # new market from scripts/markets/<CODE>.sh
+bash scripts/replace_guard.sh <CODE>                  # upgrade a market's guard in place
+```
+
+Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at least once a day. Here it runs every 12 hours from Windows Task Scheduler. The watcher runs as a long-lived process; start it with `scripts/watcher.sh` on any always-on machine.
 
 **Web app** (view-only, reads the live contracts from the browser):
 
 ```bash
-cd web && npm install && npm run dev     # http://localhost:5173 (or --port 4173 if busy)
+cd web && npm install && npm run dev
 ```
 
-Pages: **Overview** (landing), **Dashboard** (pool status, risk breakdown, the Corner Deli's loan, prices, reserves), **Activity** (every issuer, keeper and guard event with transaction links) and **How it works**. It reads whichever deployment is in `deployments/testnet.json`.
-
-`deploy.sh` must run first. The other scripts act on the deployment it writes, using the keys it created:
-
-```bash
-bash scripts/keeper.sh                         # attest issuer flags, republish NAV, sync: run at least daily
-bash scripts/issuer.sh freeze|unfreeze|clawback <amt>|restore <amt>|nav <price>
-bash scripts/liquidate.sh start <borrower> [percent]
-bash scripts/liquidate.sh fill  <borrower> <max_repay>
-```
-
-Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at least once a day to keep working.
-
-The asset's parameters are in [scripts/params.sh](scripts/params.sh).
+Pages: **Overview**, **Dashboard** (per market: pool status, risk breakdown, the borrower's loan, prices, reserves), **Activity** (every issuer, keeper, watcher and guard event across both markets, with the guard's reaction time) and **How it works**. CI runs the tests and both builds; [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes the web app to GitHub Pages.
 
 ## Status and limits
 
 - **Unaudited.** For testnet use only.
 - **Self-deployed Blend.** The Blend code is unchanged, but this deployment is ours, not Blend's official testnet deployment. The BLND in its backstop is our own testnet token.
 - **The keeper is a trust point.** It attests the issuer's flags. Freeze and clawback detection don't depend on it: both are read on-chain from the asset contract.
-- **No exit market.** There's no Curve or AXIS route, because DELI26 has no secondary market. Its liquidity score is 0, and it is stated honestly in the risk score.
+- **The watcher is a liveness aid, not a trust point.** `sync` is permissionless and reads only on-chain state, so anyone can run a watcher; if it stops, the keeper still syncs every 12 hours.
+- **No exit market.** There's no Curve or AXIS route, because neither bond has a secondary market. Their liquidity score is 0, and it is stated honestly in the risk score.
 - **Clawback response.** On a clawback the guard freezes the pool. Recovering the gap is left to the issuer and pool operator, either by returning tokens or through Blend's bad-debt process. The guard can't rewrite Blend positions.
-- **Liquidation tested locally only.** The liquidation path is covered by tests against Blend's wasm but hasn't been run on testnet. It needs a real NAV drop to make a position unhealthy, and we won't fake one.
+- **DEMO26 is a test asset.** Its NAV drop is a demonstration on a bond labelled as not a real business. DELI26's NAV has stayed at 1.00.
 
 ## Credits
 
@@ -156,4 +192,4 @@ The revenue-bond collateral idea comes from the author's earlier project Tally, 
 
 ## License
 
-MIT for the code in `contracts/` and `scripts/`.
+MIT for the code in `contracts/`, `scripts/`, `watcher/` and `web/`.

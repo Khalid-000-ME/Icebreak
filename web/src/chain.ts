@@ -18,6 +18,8 @@ export const D = dep;
 export interface Market {
   code: string; name: string; guard: string; pool: string; nav_oracle: string; rwa: string;
   rwa_asset: string; issuer: string; borrower: string; lender: string;
+  /** Guards replaced by scripts/replace_guard.sh; their events stay in the feed. */
+  previous_guards?: string[];
 }
 const files = import.meta.glob<Market>("../../deployments/markets/*.json", { eager: true, import: "default" });
 export const MARKETS: Market[] = Object.values(files).sort((a, b) => a.code.localeCompare(b.code));
@@ -196,7 +198,7 @@ const short = (a: any) => (typeof a === "string" ? `${a.slice(0, 4)}…${a.slice
 
 function describe(m: Market, contract: string, topic: any[], value: any): { kind: string; detail: string } | null {
   const t0 = String(topic[0]);
-  if (contract === m.guard) {
+  if (contract === m.guard || m.previous_guards?.includes(contract)) {
     if (t0 === "status_changed")
       return {
         kind: GUARD_KINDS[t0],
@@ -220,7 +222,8 @@ function describe(m: Market, contract: string, topic: any[], value: any): { kind
   if (contract === m.rwa && SAC_KINDS[t0]) {
     const target = topic.slice(1).find((x) => typeof x === "string" && !x.includes(":") && x !== m.issuer);
     const who = target === m.pool ? "pool" : short(target);
-    if (t0 === "set_authorized") return { kind: value ? "Issuer unfroze" : "Issuer froze", detail: who };
+    if (t0 === "set_authorized")
+      return { kind: who !== "pool" ? (value ? "Issuer authorized holder" : "Issuer froze holder") : value ? "Issuer unfroze" : "Issuer froze", detail: who };
     return { kind: SAC_KINDS[t0], detail: `${(Number(value) / S7).toLocaleString()} ${m.code} · ${who}` };
   }
   return null;
@@ -232,8 +235,13 @@ export async function events(): Promise<ChainEvent[]> {
   const health = await server.getHealth();
   let start = Math.max(health.oldestLedger, D.start_ledger);
   const owner = new Map<string, Market>();
-  for (const m of MARKETS) for (const c of [m.guard, m.nav_oracle, m.rwa]) owner.set(c, m);
-  const filters = [{ type: "contract" as const, contractIds: [...owner.keys()] }];
+  for (const m of MARKETS) for (const c of [m.guard, ...(m.previous_guards ?? []), m.nav_oracle, m.rwa]) owner.set(c, m);
+  // RPC limits: at most 5 contract IDs per filter, 5 filters per request.
+  const ids = [...owner.keys()];
+  const filters = Array.from({ length: Math.ceil(ids.length / 5) }, (_, i) => ({
+    type: "contract" as const,
+    contractIds: ids.slice(i * 5, i * 5 + 5),
+  }));
   const out: ChainEvent[] = [];
   let cursor: string | undefined;
   // RPC scans a bounded ledger range per request, so keep paging until the cursor stops moving.

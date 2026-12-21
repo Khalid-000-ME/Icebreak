@@ -379,3 +379,17 @@ fn status_changes_emit_an_event() {
         .to_xdr(&f.e, &f.guard.address);
     assert!(evs.events().contains(&want));
 }
+
+#[test]
+fn account_without_trustline_is_refused_as_unauthorized() {
+    // On testnet an account with no trustline makes the asset contract trap (#13)
+    // instead of answering "not authorized"; the guard must still say NotAuthorizedByIssuer.
+    let f = setup();
+    f.oracle.publish_nav(&f.rwa.address, &(S7 / 2));
+    f.guard.start_liquidation(&f.borrower, &100);
+    let outsider = Address::from_str(&f.e, "GCS5RUM5745CG6TRXK2W6TP3I5ZF3FDP4E7S2LZFEHWF7Y2NBKIARFD5");
+    assert_eq!(
+        f.guard.try_fill_liquidation(&outsider, &f.borrower, &(500 * S7)).err().unwrap().unwrap(),
+        GuardError::NotAuthorizedByIssuer.into()
+    );
+}

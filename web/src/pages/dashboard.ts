@@ -160,8 +160,9 @@ function render(s: Snapshot) {
             <tr><td data-l="Reserve">${M.code}</td><td class="num" data-l="Supplied">${usd(s.rwa.supplied)}</td><td class="num" data-l="Borrowed">${usd(s.rwa.borrowed)}</td><td class="num" data-l="Supply rate">${s.rwa.borrowed > 0 ? pct(s.rwa.supplyApr) : "–"}</td><td class="num" data-l="Borrow rate">${s.rwa.borrowed > 0 ? pct(s.rwa.borrowApr) : "–"}</td><td class="num" data-l="Collateral factor">${num(s.rwa.cFactor * 100)}%</td></tr>
           </tbody>
         </table>
-        <p class="small muted">USDC utilization ${num(s.usdc.util * 100, 1)}%; ${usd(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC free to lend or withdraw.
-        Yearly rates as of now, from Blend's rate curve with this reserve's on-chain settings. Lenders get the borrowers' interest less the backstop's 10%. No one borrows ${M.code}; it is collateral only.</p>
+        <p class="small muted">USDC utilization ${num(s.usdc.util * 100, 1)}%. Lenders can withdraw up to ${usd(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC now;
+        new loans can take ${usd(s.usdc.borrowable)} USDC more, because Blend stops lending at ${num(s.usdc.maxUtil * 100)}% utilization.
+        Yearly rates as of now, from Blend's rate curve with this reserve's on-chain settings. Lenders get the borrowers' interest less the backstop's ${num(s.backstopRate * 100)}%. No one borrows ${M.code}; it is collateral only.</p>
       </div>
     </div>
 
@@ -243,7 +244,7 @@ function calc() {
   if (!(nav > 0 && pu > 0)) return void (out.innerHTML = `<dt>Status</dt><dd>No price right now, so Blend can't value a loan.</dd>`);
   const value = col * nav;
   const limit = (value * s.rwa.cFactor * s.usdc.lFactor) / pu;
-  const free = Math.max(0, s.usdc.supplied - s.usdc.borrowed);
+  const free = s.usdc.borrowable;
   const util = (s.usdc.borrowed + bor) / Math.max(s.usdc.supplied, 1e-9);
   const rate = rawUsdc ? borrowRate(rawUsdc.config, Number(rawUsdc.data.ir_mod) / 1e7, util) : s.usdc.borrowApr;
   const health = bor > 0 ? limit / bor : null;
@@ -258,7 +259,7 @@ function calc() {
   if (bor > 0)
     rows.push(
       bor > free
-        ? `<dt>Pool cash</dt><dd><span class="pill bad">only ${usd(free)} USDC free to lend</span></dd>`
+        ? `<dt>Pool cash</dt><dd><span class="pill bad">Blend would refuse: only ${usd(free)} USDC can be borrowed now</span> <span class="muted small">Blend caps the pool at ${num(s.usdc.maxUtil * 100)}% lent out</span></dd>`
         : `<dt>Interest</dt><dd>${pct(rate)} a year now, about ${usd(bor * rate)} USDC a year <span class="muted small">rate after this loan, at ${num(util * 100, 1)}% utilization; it moves with the pool</span></dd>`,
     );
   if (s.status > 1) rows.push(`<dt>Pool</dt><dd><span class="pill bad">${statusName(s.status)}: no new loans right now</span></dd>`);

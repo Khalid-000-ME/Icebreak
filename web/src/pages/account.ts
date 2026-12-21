@@ -29,7 +29,7 @@ interface State {
   stillMissing: boolean;
   checking: boolean; // looking for Freighter
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, noFreighter: false, deskOpen: false, stillMissing: false, checking: true };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, noFreighter: false, deskOpen: location.hash === "#desk", stillMissing: false, checking: true };
 
 interface Holder { id: string; balance: number; authorized: boolean }
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
@@ -152,8 +152,8 @@ function notConnected(): string {
     <div class="card"><h2>What happens next</h2>
       <ol class="acct-steps">
         <li><b>Get test money.</b> Free test XLM from Stellar's Friendbot, then swap some for test USDC on the Stellar DEX.</li>
-        <li><b>Lend</b> USDC to the pool and earn interest. Anyone can do this.</li>
-        <li><b>Borrow</b> USDC against ${M.code}. ${M.code} is a regulated bond, so its issuer must approve your account first.</li>
+        <li><b>Lend</b> USDC to the pool and earn interest${S.snap ? `, ${pct(S.snap.usdc.supplyApr)} a year right now` : ""}. Anyone can do this.</li>
+        <li><b>Borrow</b> USDC against ${M.code}${S.snap ? ` at ${pct(S.snap.usdc.borrowApr)} a year right now` : ""}. ${M.code} is a regulated bond, so its issuer must approve your account first.</li>
         <li><b>Stay safe.</b> If the issuer freezes or claws back the bond, RWA Guard pauses the pool within seconds.</li>
       </ol>
       <p class="small muted">Testnet only: nothing here has real value.</p></div>

@@ -81,6 +81,8 @@ export interface Snapshot {
   borrower: PositionView;
   /** USDC debt Blend moved to the backstop after a liquidation left it uncovered (bad debt). */
   backstopDebt: number;
+  /** Share of borrowers' interest that goes to the backstop (pool config bstop_rate), 0-1. */
+  backstopRate: number;
 }
 
 export interface FeedReading {
@@ -115,6 +117,10 @@ export interface ReserveView {
   dRate: number; // underlying per d-token
   /** Borrowed ÷ supplied, 0-1. */
   util: number;
+  /** Blend refuses a borrow that would take utilization above this (0-1). */
+  maxUtil: number;
+  /** What can still be borrowed before maxUtil: maxUtil × supplied − borrowed. */
+  borrowable: number;
   /** Yearly rate borrowers pay now, 0-1: Blend v2's rate curve with this reserve's settings. */
   borrowApr: number;
   /** Yearly rate lenders earn now, 0-1: the borrow rate × utilization, less the backstop's share. */
@@ -149,6 +155,8 @@ function reserve(r: any, bstopRate: number): ReserveView {
   const borrowApr = borrowRate(r.config, Number(r.data.ir_mod) / S7, util);
   return {
     util,
+    maxUtil: Number(r.config.max_util) / S7,
+    borrowable: Math.max(0, (Number(r.config.max_util) / S7) * (Number(b) / S7) - Number(d) / S7),
     borrowApr,
     supplyApr: borrowApr * util * (1 - bstopRate),
     supplied: Number(b) / S7,
@@ -204,6 +212,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     usdc,
     rwa,
     poolRwaBalance: bal,
+    backstopRate: bstop,
     backstopDebt:
       Number((BigInt(bpos.liabilities?.[usdc.index] ?? bpos.liabilities?.get?.(usdc.index) ?? 0) * BigInt(rU.data.d_rate)) / S12) / S7,
     borrower: {

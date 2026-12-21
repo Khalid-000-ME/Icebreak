@@ -5,4 +5,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/params.sh
 [ -d watcher/node_modules ] || (cd watcher && npm install --silent)
-WATCHER_SECRET=$(stellar keys show watcher) exec node watcher/watcher.mjs
+# Use the project's 'watcher' key if this machine has it; otherwise the watcher makes its own.
+if SECRET=$(stellar keys show watcher 2>/dev/null); then WATCHER_SECRET=$SECRET exec node watcher/watcher.mjs; fi
+exec node watcher/watcher.mjs

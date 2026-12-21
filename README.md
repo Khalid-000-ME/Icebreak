@@ -14,6 +14,32 @@ RWA Guard is the admin of the Blend pool. It watches the asset's real on-chain s
 - Lenders and pool curators who want to accept tokenized RWAs as collateral on Blend.
 - RWA issuers who need a DeFi venue that respects their compliance controls.
 
+## Quick start (2 minutes, no keys)
+
+The contracts are already live on Stellar testnet. To see and check them you need only Node 22.12 or later:
+
+```bash
+git clone <this repo> && cd rwaguard
+npm run setup     # installs the web app and watcher dependencies
+npm run verify    # re-checks every on-chain claim below from your terminal: 22 checks, read-only
+npm run demo      # starts the web app at http://localhost:5173 (Overview, Verify, Dashboard, Activity)
+npm run watch     # optional: run your own watcher; it funds a fresh testnet account from Friendbot
+```
+
+No environment variables or secrets are needed for these. To deploy your own full copy instead, see [How to run](#how-to-run).
+
+## What's finished, and what isn't
+
+| Finished and live on testnet | Not finished, or out of scope |
+|---|---|
+| Guard contract as Blend pool admin: freeze, clawback, stale-NAV and risk rules | Mainnet. This is testnet only and **unaudited** |
+| NAV oracle: issuer NAV plus Reflector for USDC | A second independent USDC price source (only Reflector today) |
+| Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
+| Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
+| Watcher, keeper, Verify page, `npm run verify`, 15 tests against Blend's wasm | A wallet-connected UI: the web app is read-only on purpose |
+
+Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bond and not a real business; it exists so a liquidation could run without moving DELI26's price.
+
 ## Use cases
 
 Regulated assets keep issuer powers because the law requires them. Their holders still want cash without selling.
@@ -85,7 +111,7 @@ The **risk score** (0–100) adds up these parts:
 - NAV age, up to +15 (stale: +40);
 - exit liquidity, up to +20.
 
-A frozen asset or any shortfall sets the score to 100. Today DELI26 scores **65**, since it has every issuer power and no secondary market. The score drives the pool's status. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
+A frozen asset or any shortfall sets the score to 100. DELI26 scores **65 to 67** (the NAV-age part grows between keeper runs), since it has every issuer power and no secondary market. The score drives the pool's status. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
 
 The **keeper** ([scripts/keeper.sh](scripts/keeper.sh)) runs at least daily:
 1. Reads the issuer's flags from Horizon and attests them on-chain. Contracts can't read classic account flags.
@@ -163,7 +189,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 
 ## How to run
 
-Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22, `bash`, `curl` and `openssl`. You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
+Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22.12+, `bash`, `curl` and `openssl`. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0, on Protocol 30. You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
 
 ```bash
 cargo test                          # guard tests run against Blend's real v2 wasm

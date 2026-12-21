@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Re-check every on-chain claim in the README from the terminal: no keys, read-only.
+//   npm run verify            (from the repo root)
+// Exit code 1 if any claim fails, so CI or a reviewer can rely on it.
+import { readFileSync, readdirSync } from "node:fs";
+import { Account, Address, Contract, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+
+const ROOT = new URL("../../", import.meta.url);
+const read = (p) => readFileSync(new URL(p, ROOT), "utf8");
+const RPC = new rpc.Server("https://soroban-testnet.stellar.org");
+const HORIZON = "https://horizon-testnet.stellar.org";
+const D = JSON.parse(read("deployments/testnet.json"));
+const MARKETS = readdirSync(new URL("deployments/markets/", ROOT))
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(read(`deployments/markets/${f}`)));
+const OFFICIAL = Object.fromEntries(
+  read("wasm/SHA256SUMS").trim().split("\n")
+    .map((l) => l.trim().split(/\s+\*?/))
+    .map(([h, f]) => [f.replace(/^\*?wasm\//, "").replace(/\.wasm$/, ""), h]),
+);
+const TXS = [
+  ["Watcher froze the DELI26 pool 5 s after the issuer, no manual sync", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
+  ["Issuer froze DELI26; the guard froze the pool", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
+  ["Clawback detected as a shortfall; pool frozen", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],
+  ["Issuer-approved liquidator filled the DEMO26 auction", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
+];
+
+let pass = 0, fail = 0, attention = 0;
+const report = (ok, claim, evidence, soft = false) => {
+  const tag = ok ? "PASS" : soft ? "ATTN" : "FAIL";
+  ok ? pass++ : soft ? attention++ : fail++;
+  console.log(`  ${tag}  ${claim}\n        ${evidence}`);
+};
+
+async function wasmHash(id) {
+  const e = await RPC.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance(), rpc.Durability.Persistent);
+  return Buffer.from(e.val.value.val.instance.executable.wasmHash.value).toString("hex");
+}
+async function call(id, method, ...args) {
+  const tx = new TransactionBuilder(new Account(D.operator, "0"), { fee: "100", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(id).call(method, ...args)).setTimeout(30).build();
+  const sim = await RPC.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`${method}: ${sim.error}`);
+  return scValToNative(sim.result.retval);
+}
+const horizon = async (p) => (await fetch(HORIZON + p)).json();
+
+console.log("\nBlend protocol: deployed code vs wasm/SHA256SUMS");
+for (const [name, id, key] of [
+  ["Backstop", D.blend_backstop, "blend_backstop"], ["Pool factory", D.blend_pool_factory, "blend_pool_factory"],
+  ["Emitter", D.blend_emitter, "blend_emitter"], ["Backstop LP (comet)", D.backstop_lp, "comet"],
+  ...MARKETS.map((m) => [`${m.code} pool`, m.pool, "blend_pool"]),
+]) {
+  const h = await wasmHash(id);
+  report(h === OFFICIAL[key], `${name} runs the official ${key} wasm`, `${id} -> ${h.slice(0, 16)}…`);
+}
+
+for (const m of MARKETS) {
+  console.log(`\n${m.code}: ${m.name}`);
+  const admin = await call(m.pool, "get_admin");
+  report(admin === m.guard, "The guard is the pool's admin", `get_admin = ${admin}`);
+  const f = (await horizon(`/accounts/${m.issuer}`)).flags ?? {};
+  report(f.auth_required && f.auth_revocable && f.auth_clawback_enabled, "Issuer can require approval, freeze and claw back",
+    `Horizon flags: ${JSON.stringify(f)}`);
+  const risk = await call(m.guard, "risk");
+  const status = (await call(m.pool, "get_config")).status;
+  report(!risk.frozen, "Pool's collateral is not frozen", `frozen=${risk.frozen}`, true);
+  report(Number(risk.shortfall) === 0, "Every token on Blend's books is in the pool", `shortfall=${risk.shortfall}`, true);
+  report(!risk.nav_stale, "Issuer NAV is fresh", `NAV ${Number(risk.nav) / 1e7} USD, ${(Number(risk.nav_age) / 3600).toFixed(1)} h old`, true);
+  const expected = risk.frozen || Number(risk.shortfall) > 0 ? 4 : risk.nav_stale || risk.score >= 90 ? 2 : 0;
+  report(status === expected, "Pool status follows the guard's rules", `status ${status}, rules give ${expected} (risk ${risk.score})`, true);
+}
+
+console.log("\nLive runs: transactions on Horizon");
+for (const [claim, h] of TXS) {
+  const t = await horizon(`/transactions/${h}`);
+  report(t.successful === true, claim, `${h.slice(0, 16)}… ledger ${t.ledger} ${t.created_at}`);
+}
+
+console.log(`\n${pass} passed, ${attention} need attention, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

@@ -5,13 +5,13 @@ connected, with this repository as the working directory.
 
 ---
 
-You are the QA lead and a hackathon judge for **RWA Guard**, in this repository. RWA Guard is a Soroban
+You are the QA lead for **RWA Guard**, in this repository. RWA Guard is a Soroban
 contract that acts as the admin of a Blend v2 lending pool. It freezes the pool or puts it on ice when the
 issuer of a regulated real-world asset freezes it, claws it back, or lets its NAV go stale. It also only
 pays liquidated collateral to liquidators the issuer has approved. Everything runs live on Stellar testnet.
 
-The judging criteria are: Working product 30, Innovation 25, Market fit 25, Code quality 20. Your job is to
-find everything that is broken, misleading, missing or weak, prove each finding, and fix what you safely can.
+Your job is to find everything that is broken, misleading, missing or weak, prove each finding with
+evidence, and fix what you safely can.
 
 ## Ground rules
 - Read `README.md`, `AGENTS.md`, `deployments/testnet.json` and `deployments/markets/*.json` first. Take the
@@ -47,7 +47,7 @@ For **every page** (`index.html`, `verify.html`, `dashboard.html?m=DELI26`, `das
   account or transaction. Click every market tab and every carousel dot.
 - Every number shown: cross-check at least one per section against the chain (stellar.expert, Horizon, or
   `stellar contract invoke ... --send=no`). A number that doesn't match the chain is a **critical** finding.
-- Wording: anything a judge could read as fake, exaggerated, or unclear. The rule is that nothing is
+- Wording: anything a reader could find inaccurate, exaggerated, or unclear. The rule is that nothing is
   simulated, so flag any placeholder, lorem ipsum, made-up customer or made-up metric.
 
 Page-specific checks:
@@ -78,12 +78,12 @@ Read the contracts, scripts, watcher and web code. Look for:
 - test gaps: any guard rule or error path with no test;
 - docs that disagree with the code.
 
-## 5. Gaps that cost points
-Score the project against each judging criterion out of its weight, and justify each score. Then list:
-- **Missing**: what a judge expects and can't find (for example a public repo link, a hosted demo URL,
+## 5. Gaps
+List:
+- **Missing**: what a new user or developer expects and can't find (for example a public repo link, a hosted demo URL,
   a demo video, a clear one-line pitch, how to run it in under five minutes).
 - **Gaps**: claims that aren't proven, flows that only work on one machine, single points of failure.
-- **Features to add**: ranked by judging impact divided by effort, each with a one-line build plan.
+- **Features to add**: ranked by user impact divided by effort, each with a one-line build plan.
 - **Improvements**: UX, copy, performance, accessibility, code quality.
 
 ## 6. Fix, then report
@@ -93,6 +93,5 @@ your fixes. Commit with clear messages, but do not push.
 Finish with one report:
 1. A summary table: finding · severity (critical / major / minor) · page or file · evidence · fixed?
 2. Section-by-section results, with GIFs and screenshots.
-3. Scores per judging criterion, before and after your fixes.
-4. The ranked feature list you didn't build, with effort estimates.
-5. Exactly what I need to do myself (for example `gh auth login`, recording the video).
+3. The ranked feature list you didn't build, with effort estimates.
+4. Exactly what I need to do myself (for example `gh auth login`, recording the video).

@@ -1,0 +1,13 @@
+{
+  "name": "rwaguard",
+  "private": true,
+  "description": "RWA Guard: Blend pool admin for regulated real-world-asset collateral on Stellar",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "setup": "npm --prefix web ci && npm --prefix watcher ci",
+    "demo": "npm --prefix web run dev",
+    "verify": "node web/scripts/verify.mjs",
+    "watch": "node watcher/watcher.mjs",
+    "test": "cargo test --workspace"
+  }
+}

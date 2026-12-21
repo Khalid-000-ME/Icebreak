@@ -18,6 +18,8 @@ Guide for agents and contributors working on RWA Guard.
 - Keys live in `$HOME/.config/rwaguard` (set by `scripts/params.sh`). Never commit them, never put a secret in a file.
 
 ## Commands
+- Quick start (Node 22.12+, no keys): `npm run setup`, then `npm run verify` (22 read-only on-chain checks)
+  and `npm run demo` (web app). `npm run watch` runs a watcher on a fresh Friendbot-funded account.
 - Tests: `cargo test --workspace` (runs against Blend's real wasm).
 - Build contracts: `stellar contract build`.
 - Deploy everything to testnet: `bash scripts/deploy.sh`; add a market: `bash scripts/add_market.sh <CODE>`.

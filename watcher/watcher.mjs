@@ -6,13 +6,23 @@
 // Every 60 s it also dry-runs each guard's sync and sends it if the status would
 // change, which catches changes with no event (a NAV going stale).
 // Each reaction is appended to deployments/runs/watcher-log.jsonl.
-//   WATCHER_SECRET=S... node watcher.mjs      (scripts/watcher.sh sets it)
+//   npm run watch                             (anyone: uses a fresh testnet account)
+//   WATCHER_SECRET=S... node watcher.mjs      (scripts/watcher.sh passes the project's watcher key)
 import { readFileSync, readdirSync, appendFileSync } from "node:fs";
 import { Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const ROOT = new URL("../deployments/", import.meta.url);
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
-const me = Keypair.fromSecret(process.env.WATCHER_SECRET ?? "");
+// guard.sync is permissionless, so any funded testnet account can run a watcher.
+// Without WATCHER_SECRET, use a fresh throwaway key funded by Friendbot (kept in memory only).
+let me;
+if (process.env.WATCHER_SECRET) me = Keypair.fromSecret(process.env.WATCHER_SECRET);
+else {
+  me = Keypair.random();
+  const r = await fetch(`https://friendbot.stellar.org/?addr=${me.publicKey()}`);
+  if (!r.ok) throw new Error(`Friendbot could not fund a watcher account (HTTP ${r.status})`);
+  console.log(`no WATCHER_SECRET set: using a fresh Friendbot-funded testnet account ${me.publicKey()}`);
+}
 const markets = readdirSync(new URL("markets/", ROOT))
   .filter((f) => f.endsWith(".json"))
   .map((f) => JSON.parse(readFileSync(new URL(`markets/${f}`, ROOT), "utf8")));

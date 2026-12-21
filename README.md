@@ -232,8 +232,8 @@ Pages: **Overview**, **Verify** (re-checks every claim live from your browser: e
 
 ## Credits
 
-The revenue-bond collateral idea comes from the author's earlier project Tally, on Ethereum and Hedera. All code here is new for Stellar. Blend v2 contracts are by Blend (MIT license); this repository uses their compiled wasm unchanged.
+The revenue-bond collateral idea comes from the author's earlier project Tally, on Ethereum and Hedera. All code here is new for Stellar. This repository includes other projects' compiled contracts, unmodified, in `wasm/`: Blend v2 (MIT) and Comet, Blend's backstop LP pool (AGPL-3.0). Their notices and source links are in [wasm/THIRD_PARTY_NOTICES.md](wasm/THIRD_PARTY_NOTICES.md).
 
 ## License
 
-MIT for the code in `contracts/`, `scripts/`, `watcher/` and `web/`.
+MIT ([LICENSE](LICENSE)) for this project's own code in `contracts/`, `scripts/`, `watcher/` and `web/`. The third-party wasm in `wasm/` keeps its own licenses: see [wasm/THIRD_PARTY_NOTICES.md](wasm/THIRD_PARTY_NOTICES.md).

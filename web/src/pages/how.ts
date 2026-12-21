@@ -64,7 +64,7 @@ page.innerHTML = `
     <div class="card"><h2>Risk score</h2>
       <p>Clawback +25, can freeze +15, authorization required +5, NAV age up to +15 (stale +40), exit
       liquidity up to +20. A frozen asset or any shortfall scores 100.</p>
-      <p>DELI26 scores <strong>65</strong> today: it has every issuer power and no secondary market. The
+      <p>DELI26 scores <strong>65</strong> right after a NAV update, rising to about 72 before the 12-hour keeper republishes it: it has every issuer power and no secondary market. The
       score drives the pool status; it does not change Blend's collateral factor, which Blend time-locks
       for a week.</p></div>
   </div>

@@ -149,7 +149,7 @@ The **risk score** (0–100) adds up these parts:
 - NAV age, up to +15 (stale: +40);
 - exit liquidity, up to +20.
 
-A frozen asset or any shortfall sets the score to 100. DELI26 scores **65 to 67** (the NAV-age part grows between keeper runs), since it has every issuer power and no secondary market. The score drives the pool's status. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
+A frozen asset or any shortfall sets the score to 100. DELI26 scores **65** right after a NAV update and up to about **72** before the 12-hour keeper republishes it (the NAV-age part grows with time), since it has every issuer power and no secondary market. The score drives the pool's status. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
 
 The **keeper** ([scripts/keeper.sh](scripts/keeper.sh)) runs at least daily:
 1. Reads the issuer's flags from Horizon and attests them on-chain. Contracts can't read classic account flags.

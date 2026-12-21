@@ -12,6 +12,7 @@ export default defineConfig({
         how: resolve(import.meta.dirname, "how.html"),
         activity: resolve(import.meta.dirname, "activity.html"),
         verify: resolve(import.meta.dirname, "verify.html"),
+        account: resolve(import.meta.dirname, "account.html"),
       },
     },
   },

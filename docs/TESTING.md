@@ -64,6 +64,11 @@ Page-specific checks:
 - **How it works**: the diagram and explanations match what the contracts actually do
   (`contracts/guard/src/lib.rs`).
 
+- **Lend & borrow** (`account.html`): without Freighter it explains how to install it; the pool banner matches
+  the Dashboard's status; typing an amount shows Blend's pre-flight verdict; the Issuer desk lists pending
+  approvals. With Freighter on Testnet (only if I connect it myself), walk the checklist: fund, swap, lend,
+  withdraw, request approval. Never enter a password or approve a wallet prompt for me.
+
 ## 3. Live behaviour (only with my OK)
 If I agree, prove the real-time path once: start `bash scripts/watcher.sh`, run
 `bash scripts/issuer.sh DELI26 freeze --no-sync`, and watch the Dashboard and Activity pages. The pool must

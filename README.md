@@ -22,7 +22,7 @@ The contracts are already live on Stellar testnet. To see and check them you nee
 git clone <this repo> && cd rwaguard
 npm run setup     # installs the web app and watcher dependencies
 npm run verify    # re-checks every on-chain claim below from your terminal: 26 checks, read-only
-npm run demo      # starts the web app at http://localhost:5173 (Overview, Verify, Dashboard, Activity)
+npm run demo      # starts the web app at http://localhost:5173 (Overview, Lend & borrow, Verify, Dashboard, Activity)
 npm run watch     # optional: run your own watcher; it funds a fresh testnet account from Friendbot
 ```
 
@@ -36,9 +36,40 @@ No environment variables or secrets are needed for these. To deploy your own ful
 | NAV oracle: issuer NAV; USDC from price_guard, the median of Reflector and RedStone | A third USDC source (Chainlink's testnet feed IDs aren't published yet; `set_config` can add one later) |
 | Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
-| Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | A wallet-connected UI: the web app is read-only on purpose |
+| Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
+| **Lend & borrow page with Freighter**: fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
 
 Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bond and not a real business; it exists so a liquidation could run without moving DELI26's price.
+
+## Use it as a lender or borrower
+
+Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with the [Freighter](https://www.freighter.app/) wallet set to **Testnet**:
+
+1. **Connect Freighter.** The site never sees your key; Freighter shows and signs each transaction.
+2. **Get test money.** *Fund with Friendbot* gives 10,000 test XLM. *Swap for USDC* trades some for Blend's test USDC on the Stellar DEX, with a live quote first.
+3. **Lend.** Type an amount: Blend runs it as a pre-flight check while you type ("✓ Blend would accept…" or the reason it wouldn't). Then *Lend*, *Withdraw* or *Withdraw all*.
+4. **Borrow.** The bond is regulated, so *Request approval* first. That adds a trustline the issuer hasn't authorized yet, and it appears in the page's **Issuer desk**. The issuer approves it with their own key:
+   `bash scripts/issuer.sh DELI26 approve <your G… address> [allocation]`. Then post the bond as collateral, borrow, and repay. Your loan's health and limit update live.
+5. **Stay informed.** A banner says in plain words whether the pool is open, on ice or frozen, and why. Turn on browser alerts to be told when RWA Guard pauses the pool.
+
+Refusals are explained before Freighter ever opens: an unsafe loan, a paused pool, a missing price or too little liquidity each get one sentence, taken from Blend's own error codes.
+
+`npm run e2e` (with the project's issuer keys) runs the same journey as a brand-new user on DEMO26, using the page's own code (`web/src/lib/userflow.ts`) with a throwaway key in place of Freighter. Its last run (2026-12-21, 18:11 UTC, [log](deployments/runs/user-journey-run.txt)):
+
+| Step | Transaction |
+|---|---|
+| Bought USDC on the Stellar DEX | [`797ae908…`](https://stellar.expert/explorer/testnet/tx/797ae908de46382f467c69137ddc4be1a27e6fadf92cae38a958e45a2a9f4fba) |
+| Lent 5 USDC to the pool | [`f9257cca…`](https://stellar.expert/explorer/testnet/tx/f9257cca621f5f29522bd038407621390d0109b66781ba14eecb40b6f37c9ed5) |
+| Withdrew 2 USDC | [`bd3f7d13…`](https://stellar.expert/explorer/testnet/tx/bd3f7d13f77aab224c1587920c078d44bf20291b267cf5a18f5cd3e6d07d670e) |
+| Requested approval: DEMO26 trustline | [`f13dbc48…`](https://stellar.expert/explorer/testnet/tx/f13dbc4820c270350b73dfa305730c179213bd0f2a63f750129a090d074ff6df) |
+| Posted 100 DEMO26 and borrowed 3 USDC | [`86f65456…`](https://stellar.expert/explorer/testnet/tx/86f65456873bf0216b125ee0089dc50f54f0fca4987f7d4f41a23081dd2dffb0) |
+| Repaid the loan in full | [`4d3eeff2…`](https://stellar.expert/explorer/testnet/tx/4d3eeff26b8767d3dd7835354396e37f0e5b2b4b75fa52ef9729123ca70fb2a9) |
+| Took back 100 DEMO26 | [`addaab93…`](https://stellar.expert/explorer/testnet/tx/addaab93822598fdf27818769c95ea89aad9409f57258e591db8c04a365ec965) |
+
+The run also confirmed:
+- the issuer's pending list showed the new user before approval;
+- Blend refused a loan 20% over the limit, with the plain-English reason;
+- the account ended with no debt and no collateral.
 
 ## Use cases
 
@@ -211,6 +242,8 @@ Operations, once `deploy.sh` has run:
 ```bash
 bash scripts/keeper.sh [CODE]                         # attest flags, republish NAV, sync: at least daily
 bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]
+bash scripts/issuer.sh <CODE> pending                 # investors waiting for approval
+bash scripts/issuer.sh <CODE> approve <G...> [amount]  # approve one, optionally allocating bonds
 bash scripts/liquidate.sh <CODE> start <borrower> [percent]
 bash scripts/liquidate.sh <CODE> fill  <borrower> <max_repay>
 bash scripts/add_market.sh <CODE>                     # new market from scripts/markets/<CODE>.sh
@@ -219,7 +252,7 @@ bash scripts/replace_guard.sh <CODE>                  # upgrade a market's guard
 
 Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at least once a day. Here it runs every 12 hours from Windows Task Scheduler. The watcher runs as a long-lived process; start it with `scripts/watcher.sh` on any always-on machine.
 
-**Web app** (view-only, reads the live contracts from the browser):
+**Web app** (reads the live contracts from the browser; the Lend & borrow page signs with Freighter):
 
 ```bash
 cd web && npm install && npm run dev

@@ -9,8 +9,9 @@ Guide for agents and contributors working on RWA Guard.
 - `wasm/`: Blend v2 and comet wasm exactly as installed on testnet (`sha256sum -c wasm/SHA256SUMS`).
 - `scripts/`: testnet deploy and operations (bash, Stellar CLI 30+). Markets: `scripts/markets/<CODE>.sh`.
 - `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.
-- `web/`: read-only Vite + TypeScript app over the live contracts. `src/pages/` one entry per HTML page,
-  `src/lib/` chain reads (`chain.ts`), on-chain checks (`verify.ts`), layout and canvas visuals, `src/styles/`.
+- `web/`: Vite + TypeScript app over the live contracts. `src/pages/` one entry per HTML page (`account.ts` is
+  Lend & borrow, with Freighter), `src/lib/` chain reads (`chain.ts`), user transactions (`userflow.ts`, no browser
+  dependency, signer passed in), Freighter (`wallet.ts`), on-chain checks (`verify.ts`), layout and visuals, `src/styles/`.
 - `deployments/`: public contract IDs (`testnet.json`, `markets/`) and run logs (`runs/`). No secrets.
 - `docs/TESTING.md`: the end-to-end test prompt for a browser-driving agent.
 
@@ -25,7 +26,9 @@ Guide for agents and contributors working on RWA Guard.
 - Build contracts: `stellar contract build`.
 - Deploy everything to testnet: `bash scripts/deploy.sh`; add a market: `bash scripts/add_market.sh <CODE>`.
 - Keeper (every market): `bash scripts/keeper.sh`. Watcher: `bash scripts/watcher.sh`.
-- Issuer actions: `bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]`.
+- Issuer actions: `bash scripts/issuer.sh <CODE> freeze|unfreeze|clawback <amt>|restore <amt>|nav <price> [--no-sync]`,
+  `pending`, `approve <G...> [amount]`.
+- User journey on testnet (needs issuer keys; DEMO26 by default): `npm run e2e`.
 - Demos: `bash scripts/demo.sh DELI26`, `bash scripts/liquidation_demo.sh` (DEMO26).
 - Web: `cd web && npm ci && npm run dev`.
 

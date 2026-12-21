@@ -111,6 +111,8 @@ export interface ReserveView {
   cFactor: number; // 0-1
   lFactor: number;
   index: number;
+  bRate: number; // underlying per b-token
+  dRate: number; // underlying per d-token
 }
 
 export interface PositionView {
@@ -130,6 +132,8 @@ function reserve(r: any): ReserveView {
     cFactor: r.config.c_factor / S7,
     lFactor: r.config.l_factor / S7,
     index: r.config.index,
+    bRate: Number(r.data.b_rate) / 1e12,
+    dRate: Number(r.data.d_rate) / 1e12,
   };
 }
 

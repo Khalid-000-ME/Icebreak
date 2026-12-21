@@ -6,6 +6,9 @@
 #   bash scripts/issuer.sh <CODE> clawback <amount> # claw (7 decimals) back out of the pool
 #   bash scripts/issuer.sh <CODE> restore <amount>  # issuer mints back into the pool
 #   bash scripts/issuer.sh <CODE> nav <price>       # publish a NAV (7 decimals, 10000000 = 1.00)
+#   bash scripts/issuer.sh <CODE> approve <G...> [amount]  # approve an investor's trustline (the web app's
+#                                                   # "Request approval"), optionally allocating bonds (7 decimals)
+#   bash scripts/issuer.sh <CODE> pending           # list investors waiting for approval
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/params.sh
@@ -18,6 +21,17 @@ case "${1:-}" in
   clawback) inv "$RWA" "$ISS" clawback --from "$POOL" --amount "${2:?amount}" ;;
   restore)  inv "$RWA" "$ISS" mint --to "$POOL" --amount "${2:?amount}" ;;
   nav)      inv "$ORACLE" "$ISS" publish_nav --asset "$RWA" --nav "${2:?price}" ;;
-  *) echo "usage: issuer.sh <CODE> freeze|unfreeze|clawback <amount>|restore <amount>|nav <price> [--no-sync]" >&2; exit 1 ;;
+  approve)
+    WHO=${2:?investor address}
+    inv "$RWA" "$ISS" set_authorized --id "$WHO" --authorize true
+    [[ -n "${3:-}" && "$3" != --* ]] && inv "$RWA" "$ISS" mint --to "$WHO" --amount "$3"
+    exit 0 ;;  # an investor approval doesn't change the pool, so no sync
+  pending)
+    curl -s "https://horizon-testnet.stellar.org/accounts?asset=$(mkt "$M" rwa_asset)&limit=200" \
+      | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const [c,i]=process.argv[1].split(":");
+          for(const a of JSON.parse(s)._embedded.records){const b=a.balances.find(x=>x.asset_code===c&&x.asset_issuer===i);
+          if(b&&b.is_authorized===false)console.log(a.id)}})' "$(mkt "$M" rwa_asset)"
+    exit 0 ;;
+  *) echo "usage: issuer.sh <CODE> freeze|unfreeze|clawback <amount>|restore <amount>|nav <price>|approve <G...> [amount]|pending [--no-sync]" >&2; exit 1 ;;
 esac
 [[ " $* " == *" --no-sync "* ]] || inv "$GUARD" operator sync

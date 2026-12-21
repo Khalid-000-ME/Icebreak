@@ -1,0 +1,21 @@
+=== User journey on DEMO26, 2026-12-21T18:11:01.891Z ===
+New user GDQH7NQAZTR4RJRI4ATZR3GS3PDI3PL2HF3LIDE2T6IZAMS7OB7GPCEC
+  ok: Friendbot funded the account (10000 XLM)
+  ok: DEX quote: 3000 XLM -> 14.686989 USDC
+  Bought USDC on the Stellar DEX               https://stellar.expert/explorer/testnet/tx/797ae908de46382f467c69137ddc4be1a27e6fadf92cae38a958e45a2a9f4fba
+  ok: Holds 14.6869781 USDC
+  ok: Pre-flight: Blend would accept lending 5 USDC
+  Lent 5 USDC to the pool                      https://stellar.expert/explorer/testnet/tx/f9257cca621f5f29522bd038407621390d0109b66781ba14eecb40b6f37c9ed5
+  Withdrew 2 USDC                              https://stellar.expert/explorer/testnet/tx/bd3f7d13f77aab224c1587920c078d44bf20291b267cf5a18f5cd3e6d07d670e
+  Requested approval: DEMO26 trustline         https://stellar.expert/explorer/testnet/tx/f13dbc4820c270350b73dfa305730c179213bd0f2a63f750129a090d074ff6df
+  ok: Trustline exists and waits for the issuer
+  ok: Issuer's pending list shows the new user
+  ok: Issuer approved the user and allocated 100 DEMO26
+  100 DEMO26 can borrow up to 47.51 USDC (NAV x collateral factor x liability factor, read on-chain)
+  ok: Pre-flight refuses a loan 20% over the limit: "This would make the loan unsafe: the collateral would no longer cover the debt with the required margin. Borrow less, repay some, or add collateral."
+  Posted 100 DEMO26 and borrowed 3 USDC        https://stellar.expert/explorer/testnet/tx/86f65456873bf0216b125ee0089dc50f54f0fca4987f7d4f41a23081dd2dffb0
+  ok: Blend shows the loan
+  Repaid the loan in full                      https://stellar.expert/explorer/testnet/tx/4d3eeff26b8767d3dd7835354396e37f0e5b2b4b75fa52ef9729123ca70fb2a9
+  Took back 100 DEMO26                         https://stellar.expert/explorer/testnet/tx/addaab93822598fdf27818769c95ea89aad9409f57258e591db8c04a365ec965
+  ok: No debt and no collateral left
+Journey complete.

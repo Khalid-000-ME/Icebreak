@@ -7,6 +7,7 @@ const PAGES: [string, string][] = [
   ["activity.html", "Activity"],
   ["how.html", "How it works"],
   ["verify.html", "Verify"],
+  ["account.html", "Lend & borrow"],
 ];
 
 // Geist from Google Fonts; the stack falls back to system fonts if it can't load.
@@ -34,7 +35,7 @@ export function layout(current: string, landing = false): HTMLElement {
       <nav class="main">${nav}</nav>
       <nav class="mnav">${nav}</nav>
       <span class="net"><span class="dot"></span>testnet · live</span>
-      <a class="btn primary sm" href="./dashboard.html">Open dashboard <span class="arr">→</span></a>
+      <a class="btn primary sm" href="./account.html">Lend &amp; borrow <span class="arr">→</span></a>
     </div></header>
     <main class="${landing ? "landing" : ""}"><div id="page" class="${landing ? "" : "wrap"}"></div></main>
     <footer class="site"><div class="wrap">

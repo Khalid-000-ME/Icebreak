@@ -8,6 +8,7 @@
     "demo": "npm --prefix web run dev",
     "verify": "node web/scripts/verify.mjs",
     "watch": "node watcher/watcher.mjs",
+    "e2e": "cd web && node --experimental-strip-types scripts/e2e-user.mjs",
     "test": "cargo test --workspace"
   }
 }

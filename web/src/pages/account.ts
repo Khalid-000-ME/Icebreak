@@ -1,0 +1,397 @@
+// Lend & borrow: the end-user page. Connect Freighter, get test funds, lend USDC, or ask the
+// issuer for approval and borrow USDC against the bond. Every action is a real testnet
+// transaction that Blend first runs as a pre-flight check, so a refusal is explained
+// before the wallet ever asks for a signature.
+import { MARKETS, Market, D, snapshot, statusName, Snapshot } from "../lib/chain";
+import { layout, link, usd, short, reveal } from "../lib/layout";
+import * as U from "../lib/userflow";
+import { connect, reconnect, disconnect, freighterSigner, installed, FREIGHTER_URL } from "../lib/wallet";
+
+const page = layout("account.html");
+const want = new URLSearchParams(location.search).get("m");
+const M: Market = MARKETS.find((m) => m.code === want) ?? MARKETS[0];
+const ref = { code: M.code, pool: M.pool, rwa: M.rwa, rwa_asset: M.rwa_asset, usdc: D.usdc, nav_oracle: M.nav_oracle };
+const issuerName = M.name;
+
+interface State {
+  addr: string | null;
+  snap: Snapshot | null;
+  acct: U.AccountState | null;
+  pos: U.Positions | null;
+  quote: U.Quote | null;
+  busy: string | null; // label of the action in progress
+  msg: { kind: "ok" | "bad" | "info"; html: string } | null;
+  pending: string[]; // investors waiting for the issuer
+  lastStatus: number | null;
+  noFreighter: boolean;
+}
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], lastStatus: null, noFreighter: false };
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const fmt = (n: number, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------- the user's position, in plain numbers ----------
+
+interface View {
+  lent: number; // USDC supplied (earning)
+  collateral: number; // bond units posted
+  debt: number; // USDC owed
+  limit: number; // USDC that the collateral can carry
+  health: number | null; // > 1 is safe
+}
+function view(p: U.Positions | null, s: Snapshot): View {
+  const g = (m: Record<string, bigint> | undefined, i: number) => Number(m?.[String(i)] ?? 0n) / 1e7;
+  const nav = s.rwaPrice ? Number(s.rwaPrice.price) / 1e7 : 0;
+  const pu = s.usdcPrice ? Number(s.usdcPrice.price) / 1e7 : 1;
+  const lent = g(p?.supply, s.usdc.index) * s.usdc.bRate;
+  const collateral = g(p?.collateral, s.rwa.index) * s.rwa.bRate;
+  const debt = g(p?.liabilities, s.usdc.index) * s.usdc.dRate;
+  const limit = (collateral * nav * s.rwa.cFactor * s.usdc.lFactor) / pu;
+  return { lent, collateral, debt, limit, health: debt > 0 ? limit / debt : null };
+}
+const healthText = (h: number | null) =>
+  h === null ? `<span class="pill ok">No loan</span>` : h >= 1.2 ? `<span class="pill ok">Healthy · ${fmt(h)}</span>` : h >= 1 ? `<span class="pill warn">Close to the limit · ${fmt(h)}</span>` : `<span class="pill bad">Can be liquidated · ${fmt(h)}</span>`;
+
+// ---------- pool status in plain words ----------
+
+function poolBanner(s: Snapshot): string {
+  const st = s.status;
+  if (st <= 1)
+    return `<div class="banner ok"><b>Pool open.</b> RWA Guard checked the issuer's ${M.code} state on-chain: not frozen, nothing clawed back, NAV fresh (risk ${s.risk.score}/100). Lending and borrowing work.</div>`;
+  const why = s.risk.frozen
+    ? `the issuer froze the ${M.code} held by the pool`
+    : Number(s.risk.shortfall) > 0
+      ? `${M.code} the pool should hold is missing (clawed back)`
+      : s.risk.nav_stale
+        ? `the issuer's NAV is out of date`
+        : `the risk score is ${s.risk.score}/100`;
+  if (st <= 3)
+    return `<div class="banner warn"><b>Pool on ice: no new borrowing.</b> RWA Guard paused it because ${why}. You can still lend, repay and withdraw.</div>`;
+  return `<div class="banner bad"><b>Pool frozen by RWA Guard.</b> Because ${why}, no one can lend or borrow until the issuer fixes it. You can still repay and withdraw. This protects lenders from loans backed by collateral that can't be sold.</div>`;
+}
+
+// ---------- transactions this browser sent ----------
+
+interface Sent { at: number; label: string; hash: string; market: string }
+const txKey = () => `rwaguard.tx.${S.addr}`;
+const history = (): Sent[] => JSON.parse(localStorage.getItem(txKey()) ?? "[]");
+function remember(label: string, hash: string) {
+  localStorage.setItem(txKey(), JSON.stringify([{ at: Date.now(), label, hash, market: M.code }, ...history()].slice(0, 30)));
+}
+
+// ---------- rendering ----------
+
+const tabs = MARKETS.map((m) => `<a class="tab ${m.code === M.code ? "on" : ""}" href="?m=${m.code}">${m.code}</a>`).join("");
+
+function draw() {
+  // keep what the user typed across re-renders
+  const keep: Record<string, string> = {};
+  page.querySelectorAll<HTMLInputElement>("input[id]").forEach((i) => (keep[i.id] = i.value));
+  const focus = (document.activeElement as HTMLElement | null)?.id;
+  const previews: Record<string, [string, string]> = {};
+  page.querySelectorAll<HTMLElement>(".preview[id]").forEach((p) => (previews[p.id] = [p.className, p.innerHTML]));
+
+  page.innerHTML = `
+  <div class="page-head"><div><div class="eyebrow">Lend &amp; borrow · Stellar testnet</div>
+    <h1>${M.code}: ${esc(M.name)}</h1>
+    <p class="lede" style="margin:0">Lend test USDC to the pool, or borrow USDC against the bond. Your wallet signs every step;
+    Blend checks each one first and RWA Guard keeps the pool safe.</p>
+    <div class="tabs" style="margin-top:12px">${tabs}</div></div>
+    <div class="acct-who">${S.addr ? `<span class="pill ok">${short(S.addr)}</span> <button class="btn ghost sm" data-act="disconnect">Disconnect</button>` : ""}</div>
+  </div>
+  ${S.snap ? poolBanner(S.snap) : `<div class="loading">Reading the pool…</div>`}
+  ${S.msg ? `<div class="banner ${S.msg.kind === "ok" ? "ok" : S.msg.kind === "bad" ? "bad" : "info"}" id="msg">${S.msg.html}</div>` : ""}
+  ${S.addr ? connected() : notConnected()}
+  ${issuerDesk()}`;
+
+  page.querySelectorAll<HTMLInputElement>("input[id]").forEach((i) => {
+    if (keep[i.id] !== undefined) i.value = keep[i.id];
+  });
+  if (focus) document.getElementById(focus)?.focus();
+  for (const [id, [cls, html]] of Object.entries(previews)) {
+    const el = document.getElementById(id);
+    if (el) Object.assign(el, { className: cls, innerHTML: html });
+  }
+  page.querySelectorAll<HTMLButtonElement>("button[data-act]").forEach((b) => {
+    b.disabled = !!S.busy && b.dataset.act !== "disconnect";
+    b.onclick = () => act(b.dataset.act!);
+  });
+  page.querySelectorAll<HTMLInputElement>("input[data-preview]").forEach((i) => (i.oninput = () => schedulePreview(i)));
+  const x = document.getElementById("xlm") as HTMLInputElement | null;
+  if (x) x.oninput = () => scheduleQuote();
+}
+
+function notConnected(): string {
+  return `
+  <div class="grid g2 section">
+    <div class="card"><h2>Connect your wallet</h2>
+      <p>RWA Guard uses <b>Freighter</b>, Stellar's browser wallet. The site never sees your secret key: Freighter shows
+      each transaction and you approve it there.</p>
+      <p><button class="btn primary" data-act="connect">Connect Freighter <span class="arr">→</span></button></p>
+      ${S.noFreighter ? `<p class="small muted">Freighter isn't detected in this browser. <a href="${FREIGHTER_URL}" target="_blank" rel="noopener">Install it</a>, switch it to Testnet, then reload this page.</p>` : ""}</div>
+    <div class="card"><h2>What happens next</h2>
+      <ol class="acct-steps">
+        <li><b>Get test money.</b> Free test XLM from Stellar's Friendbot, then swap some for test USDC on the Stellar DEX.</li>
+        <li><b>Lend</b> USDC to the pool and earn interest. Anyone can do this.</li>
+        <li><b>Borrow</b> USDC against ${M.code}. ${M.code} is a regulated bond, so its issuer must approve your account first.</li>
+        <li><b>Stay safe.</b> If the issuer freezes or claws back the bond, RWA Guard pauses the pool within seconds.</li>
+      </ol>
+      <p class="small muted">Testnet only: nothing here has real value.</p></div>
+  </div>`;
+}
+
+function check(done: boolean, title: string, body: string) {
+  return `<li class="${done ? "done" : ""}"><i>${done ? "✓" : ""}</i><div><b>${title}</b><div class="small">${body}</div></div></li>`;
+}
+
+function connected(): string {
+  const a = S.acct;
+  const s = S.snap;
+  if (!a || !s) return `<div class="loading section">Reading your account…</div>`;
+  const v = view(S.pos, s);
+  const rwa = a.rwa;
+  const approval = !rwa.trusted
+    ? `Needed to borrow. <button class="btn ghost sm" data-act="trust">Request approval</button>`
+    : !rwa.authorized
+      ? `⏳ Waiting for ${esc(issuerName)}'s issuer. Your request is on-chain; once they approve, ${M.code} can move to and from your account.`
+      : `Approved. You hold ${fmt(rwa.balance)} ${M.code}.`;
+
+  const steps = `
+  <div class="card section"><h2>Getting started</h2><ol class="checks">
+    ${check(a.exists, "Testnet account", a.exists ? `${fmt(a.xlm)} test XLM` : `<button class="btn ghost sm" data-act="fund">Fund with Friendbot (10,000 test XLM)</button>`)}
+    ${check(a.usdc.balance > 0, "Test USDC", `${fmt(a.usdc.balance)} USDC in your wallet. Swap test XLM on the Stellar DEX:
+      <span class="acct-row"><input id="xlm" type="number" min="1" step="100" placeholder="XLM" value="1000"> XLM
+      <span id="quote" class="muted">${S.quote ? `≈ ${fmt(S.quote.usdc, 4)} USDC` : ""}</span>
+      <button class="btn ghost sm" data-act="buy" ${a.exists ? "" : "disabled"}>Swap for USDC</button></span>`)}
+    ${check(rwa.authorized, `Approved to hold ${M.code}`, approval)}
+  </ol></div>`;
+
+  const lend = `
+  <div class="card"><h2>Lend USDC</h2>
+    <dl class="kv"><dt>In your wallet</dt><dd>${fmt(a.usdc.balance)} USDC</dd>
+      <dt>Lent to the pool</dt><dd><b>${fmt(v.lent, 4)} USDC</b> <span class="muted small">earning interest</span></dd></dl>
+    <div class="acct-row"><input id="lendAmt" data-preview="supply" type="number" min="0" step="1" placeholder="USDC">
+      <button class="btn primary sm" data-act="supply">Lend</button>
+      <button class="btn ghost sm" data-act="withdraw">Withdraw</button>
+      <button class="btn ghost sm" data-act="withdrawAll" ${v.lent > 0 ? "" : "disabled"}>Withdraw all</button></div>
+    <p class="preview small" id="pv-lendAmt"></p>
+  </div>`;
+
+  const borrow = `
+  <div class="card"><h2>Borrow against ${M.code}</h2>
+    <dl class="kv"><dt>${M.code} in wallet</dt><dd>${fmt(rwa.balance)}</dd>
+      <dt>Posted as collateral</dt><dd>${fmt(v.collateral)} ${M.code}</dd>
+      <dt>You owe</dt><dd><b>${fmt(v.debt, 4)} USDC</b></dd>
+      <dt>Borrow limit</dt><dd>${fmt(v.limit)} USDC <span class="muted small">${M.code} × NAV × ${Math.round(s.rwa.cFactor * 100)}% × ${Math.round(s.usdc.lFactor * 100)}%</span></dd>
+      <dt>Health</dt><dd>${healthText(v.health)}</dd></dl>
+    ${v.debt > 0 ? `<div class="bar"><span style="width:${Math.min(100, (v.debt / Math.max(v.limit, 1e-9)) * 100)}%"></span></div><p class="small muted">${fmt((v.debt / Math.max(v.limit, 1e-9)) * 100, 0)}% of your limit used. Above 100% the loan can be liquidated, and only buyers the issuer approved can take the collateral.</p>` : ""}
+    ${rwa.authorized
+      ? `<div class="acct-row"><input id="colAmt" data-preview="addCollateral" type="number" min="0" step="1" placeholder="${M.code}">
+          <button class="btn ghost sm" data-act="addCollateral">Post collateral</button>
+          <button class="btn ghost sm" data-act="removeCollateral">Take back</button></div>
+        <p class="preview small" id="pv-colAmt"></p>
+        <div class="acct-row"><input id="borAmt" data-preview="borrow" type="number" min="0" step="1" placeholder="USDC">
+          <button class="btn primary sm" data-act="borrow">Borrow</button>
+          <button class="btn ghost sm" data-act="repay">Repay</button>
+          <button class="btn ghost sm" data-act="repayAll" ${v.debt > 0 ? "" : "disabled"}>Repay all</button></div>
+        <p class="preview small" id="pv-borAmt"></p>`
+      : `<p class="muted">Borrowing needs ${M.code}, and only accounts the issuer approved can hold it. Use <b>Request approval</b> above.</p>`}
+  </div>`;
+
+  const h = history().filter((x) => x.market === M.code);
+  const txs = `
+  <div class="card section"><h2>Your transactions</h2>
+    ${h.length ? `<table><tbody>${h.map((x) => `<tr><td>${new Date(x.at).toLocaleString()}</td><td>${esc(x.label)}</td><td class="num">${link("tx", x.hash, x.hash.slice(0, 10) + "…")}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">None yet from this browser. Everything you sign shows up here with a link to the explorer.</p>`}
+    <p class="small muted">${link("account", S.addr!, "Your account on stellar.expert")} ·
+      <button class="linkbtn" data-act="alerts">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "Browser alerts on" : "Alert me if the pool is paused"}</button></p>
+  </div>`;
+
+  return `${steps}<div class="grid g2 section">${lend}${borrow}</div>${txs}`;
+}
+
+function issuerDesk(): string {
+  return `
+  <details class="card section"><summary><b>Issuer desk</b> <span class="muted small">· ${S.pending.length} waiting for approval</span></summary>
+    <p class="small">A regulated bond can only sit in approved accounts. A request is a trustline that the issuer hasn't authorized yet,
+    read live from Horizon. The issuer approves with their own key, which never touches this site:</p>
+    ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 1000000000</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
+    <p class="small muted">The optional amount (7 decimals, 1000000000 = 100 ${M.code}) is the bond allocation the issuer sends after approval.</p>
+  </details>`;
+}
+
+// ---------- live preview: Blend runs the request without anyone signing ----------
+
+const timers: Record<string, number> = {};
+function schedulePreview(i: HTMLInputElement) {
+  clearTimeout(timers[i.id]);
+  timers[i.id] = window.setTimeout(() => preview(i), 450);
+}
+async function preview(i: HTMLInputElement) {
+  const out = document.getElementById(`pv-${i.id}`);
+  const n = Number(i.value);
+  if (!out || !S.addr || !S.snap) return;
+  if (!(n > 0)) return void (out.innerHTML = "");
+  const type = i.dataset.preview as U.ReqType;
+  out.className = "preview small";
+  out.textContent = "Asking Blend…";
+  const r = await U.preflight(S.addr, ref, [req(type, n)]).catch((e) => ({ ok: false as const, reason: String(e?.message ?? e) }));
+  if (Number(i.value) !== n) return; // the user kept typing
+  if (r.ok) {
+    const v = view(r.after, S.snap);
+    out.className = "preview small ok";
+    out.innerHTML = `✓ Blend would accept. After this: lent ${fmt(v.lent)} USDC · collateral ${fmt(v.collateral)} ${M.code} · owe ${fmt(v.debt)} USDC · health ${v.health === null ? "no loan" : fmt(v.health)}`;
+  } else {
+    out.className = "preview small bad";
+    out.textContent = `✗ ${r.reason}`;
+  }
+}
+
+let quoteTimer = 0;
+function scheduleQuote() {
+  clearTimeout(quoteTimer);
+  quoteTimer = window.setTimeout(async () => {
+    const n = Number((document.getElementById("xlm") as HTMLInputElement)?.value);
+    S.quote = n > 0 ? await U.quoteUsdc(n).catch(() => null) : null;
+    const q = document.getElementById("quote");
+    if (q) q.textContent = S.quote ? `≈ ${fmt(S.quote.usdc, 4)} USDC` : n > 0 ? "no route on the DEX right now" : "";
+  }, 450);
+}
+
+// ---------- actions ----------
+
+function req(type: U.ReqType, n: number): U.PoolRequest {
+  const asset = type === "addCollateral" || type === "removeCollateral" ? M.rwa : D.usdc;
+  return { type, asset, amount: U.toUnits(n) };
+}
+const amount = (id: string) => {
+  const n = Number((document.getElementById(id) as HTMLInputElement | null)?.value);
+  if (!(n > 0)) throw new Error("Enter an amount first.");
+  return n;
+};
+
+const LABEL: Record<string, string> = {
+  supply: "Lend", withdraw: "Withdraw", addCollateral: "Post collateral", removeCollateral: "Take back collateral", borrow: "Borrow", repay: "Repay",
+};
+
+async function pool(type: U.ReqType, n: number, label: string) {
+  const r = await U.preflight(S.addr!, ref, [req(type, n)]);
+  if (!r.ok) throw new Error(r.reason); // explained before any wallet prompt
+  say("info", `Blend accepts. Approve <b>${esc(label)}</b> in Freighter…`);
+  const hash = await U.submitToPool(S.addr!, ref, [req(type, n)], freighterSigner(S.addr!));
+  remember(label, hash);
+  return hash;
+}
+
+async function act(what: string) {
+  if (what === "disconnect") {
+    disconnect();
+    Object.assign(S, { addr: null, acct: null, pos: null, msg: null });
+    return draw();
+  }
+  if (what === "alerts") {
+    if (typeof Notification !== "undefined") await Notification.requestPermission();
+    return draw();
+  }
+  if (S.busy) return;
+  S.busy = what;
+  draw();
+  try {
+    let hash: string | undefined;
+    let done = "";
+    const sign = () => freighterSigner(S.addr!);
+    switch (what) {
+      case "connect":
+        S.addr = await connect();
+        done = "Connected.";
+        break;
+      case "fund":
+        await U.fundWithFriendbot(S.addr!);
+        done = "Friendbot sent you 10,000 test XLM.";
+        break;
+      case "buy": {
+        const n = amount("xlm");
+        if (n > (S.acct?.xlm ?? 0) - 5) throw new Error("Keep at least 5 XLM for fees and reserves: try a smaller amount.");
+        const q = await U.quoteUsdc(n);
+        if (!q) throw new Error("No route from XLM to USDC on the testnet DEX right now. Try a smaller amount.");
+        say("info", `Swapping ${fmt(n, 0)} XLM for about ${fmt(q.usdc, 4)} USDC. Approve in Freighter…`);
+        hash = await U.buyUsdc(S.addr!, n, q, !!S.acct?.usdc.trusted, sign());
+        remember(`Swapped ${n} XLM for USDC`, hash);
+        done = "USDC is in your wallet.";
+        break;
+      }
+      case "trust":
+        say("info", `Adding a ${M.code} trustline: this is your approval request. Approve in Freighter…`);
+        hash = await U.addTrustline(S.addr!, U.classicAsset(M.rwa_asset), sign());
+        remember(`Requested approval to hold ${M.code}`, hash);
+        done = `Request sent. The issuer sees it in the Issuer desk below and approves it with their own key.`;
+        break;
+      case "supply": case "withdraw": case "addCollateral": case "removeCollateral": case "borrow": case "repay": {
+        const id = what === "supply" || what === "withdraw" ? "lendAmt" : what.includes("ollateral") ? "colAmt" : "borAmt";
+        const n = amount(id);
+        hash = await pool(what as U.ReqType, n, `${LABEL[what]} ${fmt(n)} ${id === "colAmt" ? M.code : "USDC"}`);
+        done = `${LABEL[what]}: done.`;
+        break;
+      }
+      case "withdrawAll": {
+        const v = view(S.pos, S.snap!);
+        hash = await pool("withdraw", v.lent * 1.001 + 0.0001, "Withdraw all USDC"); // Blend caps at the balance
+        done = "Withdrew everything you lent.";
+        break;
+      }
+      case "repayAll": {
+        const v = view(S.pos, S.snap!);
+        hash = await pool("repay", v.debt * 1.001 + 0.0001, "Repay the whole loan"); // Blend refunds any excess
+        done = "Loan repaid.";
+        break;
+      }
+    }
+    S.busy = null;
+    say("ok", `${done}${hash ? ` ${link("tx", hash, "View transaction ↗")}` : ""}`);
+    await refresh();
+  } catch (e: any) {
+    S.busy = null;
+    say("bad", esc(String(e?.message ?? e)));
+  }
+}
+
+function say(kind: "ok" | "bad" | "info", html: string) {
+  S.msg = { kind, html };
+  draw();
+}
+
+// ---------- data ----------
+
+async function loadPending() {
+  const [code, issuer] = M.rwa_asset.split(":");
+  const r = await fetch(`${U.HORIZON_URL}/accounts?asset=${code}:${issuer}&limit=200`).then((x) => x.json());
+  S.pending = r._embedded.records
+    .filter((a: any) => a.balances.some((b: any) => b.asset_code === code && b.asset_issuer === issuer && b.is_authorized === false))
+    .map((a: any) => a.id);
+}
+
+async function refresh() {
+  const [snap] = await Promise.all([snapshot(M), loadPending().catch(() => {})]);
+  if (S.lastStatus !== null && snap.status !== S.lastStatus) {
+    const text = `${M.code} pool is now ${statusName(snap.status)} (was ${statusName(S.lastStatus)}).`;
+    say(snap.status <= 1 ? "ok" : "bad", `<b>Pool status changed:</b> ${text}`);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("RWA Guard", { body: text });
+  }
+  S.lastStatus = snap.status;
+  S.snap = snap;
+  if (S.addr) {
+    const [acct, pos] = await Promise.all([U.accountState(S.addr, ref), U.positionsOf(S.addr, M.pool).catch(() => null)]);
+    S.acct = acct;
+    S.pos = pos;
+  }
+  if (!S.busy) draw();
+}
+
+draw();
+reveal();
+(async () => {
+  S.addr = await reconnect().catch(() => null);
+  if (!S.addr) S.noFreighter = !(await installed());
+  await refresh().catch((e) => say("bad", `Could not read testnet: ${esc(String(e?.message ?? e))}. Try reloading.`));
+  scheduleQuote();
+  setInterval(() => refresh().catch(() => {}), 20_000);
+})();

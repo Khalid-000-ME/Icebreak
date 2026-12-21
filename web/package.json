@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@stellar/freighter-api": "^6.0.2",
+    "@stellar-wallets-kit/kit": "^3.0.0-beta.1",
     "@stellar/stellar-sdk": "17.5.0"
   },
   "devDependencies": {

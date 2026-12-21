@@ -74,7 +74,7 @@ inv "$POOL" "$LEN" submit --from "$(addr "$LEN")" --spender "$(addr "$LEN")" --t
 cat > "deployments/markets/$CODE.json" <<JSON
 {
   "code": "$CODE",
-  "name": "$ASSET_NAME",
+  "name": "${DISPLAY_NAME:-$ASSET_NAME}",
   "guard": "$GUARD",
   "pool": "$POOL",
   "nav_oracle": "$ORACLE",

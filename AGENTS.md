@@ -10,8 +10,8 @@ Guide for agents and contributors working on RWA Guard.
 - `scripts/`: testnet deploy and operations (bash, Stellar CLI 30+). Markets: `scripts/markets/<CODE>.sh`.
 - `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.
 - `web/`: Vite + TypeScript app over the live contracts. `src/pages/` one entry per HTML page (`account.ts` is
-  Lend & borrow, with Freighter), `src/lib/` chain reads (`chain.ts`), user transactions (`userflow.ts`, no browser
-  dependency, signer passed in), Freighter (`wallet.ts`), on-chain checks (`verify.ts`), watcher reactions and the freeze-run replay (`watch.ts`), layout and visuals, `src/styles/`.
+  Lend & borrow, with any Stellar wallet), `src/lib/` chain reads (`chain.ts`), user transactions (`userflow.ts`, no browser
+  dependency, signer passed in), wallets through Stellar Wallets Kit (`wallet.ts`: Varial, MetaMask, xBull, LOBSTR, Albedo, Hana, Rabet), on-chain checks (`verify.ts`), watcher reactions and the freeze-run replay (`watch.ts`), layout and visuals, `src/styles/`.
 - `deployments/`: public contract IDs (`testnet.json`, `markets/`) and run logs (`runs/`). No secrets.
 - `docs/TESTING.md`: the end-to-end test prompt for a browser-driving agent.
 

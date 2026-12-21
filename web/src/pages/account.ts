@@ -1,11 +1,11 @@
-// Lend & borrow: the end-user page. Connect Freighter, get test funds, lend USDC, or ask the
+// Lend & borrow: the end-user page. Connect a Stellar wallet (Varial, MetaMask, xBull, LOBSTR…), get test funds, lend USDC, or ask the
 // issuer for approval and borrow USDC against the bond. Every action is a real testnet
 // transaction that Blend first runs as a pre-flight check, so a refusal is explained
 // before the wallet ever asks for a signature.
 import { MARKETS, Market, D, snapshot, statusName, Snapshot } from "../lib/chain";
 import { layout, link, usd, short, reveal } from "../lib/layout";
 import * as U from "../lib/userflow";
-import { connect, reconnect, disconnect, freighterSigner, installed, FREIGHTER_URL } from "../lib/wallet";
+import { connect, reconnect, disconnect, walletSigner, walletName } from "../lib/wallet";
 
 const page = layout("account.html");
 const want = new URLSearchParams(location.search).get("m");
@@ -24,12 +24,10 @@ interface State {
   pending: string[]; // investors waiting for the issuer
   holders: Holder[]; // every account with a trustline to the bond, from Horizon
   lastStatus: number | null;
-  noFreighter: boolean;
   deskOpen: boolean;
-  stillMissing: boolean;
-  checking: boolean; // looking for Freighter
+  checking: boolean; // reading a saved wallet connection
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, noFreighter: false, deskOpen: location.hash === "#desk", stillMissing: false, checking: true };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, deskOpen: location.hash === "#desk", checking: true };
 
 interface Holder { id: string; balance: number; authorized: boolean }
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
@@ -136,19 +134,13 @@ function notConnected(): string {
   return `
   <div class="grid g2 section">
     <div class="card"><h2>Connect your wallet</h2>
-      <p>RWA Guard uses <b>Freighter</b>, Stellar's browser wallet. The site never sees your secret key: Freighter shows
-      each transaction and you approve it there.</p>
+      <p>Use any Stellar wallet: <b>Varial</b> (formerly Freighter), <b>MetaMask</b>, xBull, LOBSTR, Albedo, Hana or Rabet.
+      The site never sees your secret key: your wallet shows each transaction and you approve it there.</p>
       ${S.checking
-        ? `<p class="muted">Checking for Freighter…</p>`
-        : S.noFreighter
-        ? `<p class="small">Freighter isn't installed in this browser yet. It takes about a minute:</p>
-           <ol class="acct-steps small"><li>Install Freighter and create a wallet.</li>
-             <li>In Freighter, open Settings › Network and choose <b>Testnet</b>.</li>
-             <li>Come back and reload this page.</li></ol>
-           <p class="acct-row"><a class="btn primary" href="${FREIGHTER_URL}" target="_blank" rel="noopener">Install Freighter <span class="arr">↗</span></a>
-             <button class="btn ghost" data-act="recheck">I've installed it</button></p>
-           ${S.stillMissing ? `<p class="small" style="color:var(--bad)">Still not detected. Make sure Freighter is enabled and unlocked, then reload this page.</p>` : ""}`
-        : `<p><button class="btn primary" data-act="connect">Connect Freighter <span class="arr">→</span></button></p>`}</div>
+        ? `<p class="muted">Checking for a saved connection…</p>`
+        : `<p><button class="btn primary" data-act="connect">Connect a wallet <span class="arr">→</span></button></p>
+           <p class="small muted">The list shows which wallets this browser has, with install links for the rest.
+           Set your wallet to <b>Testnet</b> before you sign.</p>`}</div>
     <div class="card"><h2>What happens next</h2>
       <ol class="acct-steps">
         <li><b>Get test money.</b> Free test XLM from Stellar's Friendbot, then swap some for test USDC on the Stellar DEX.</li>
@@ -316,8 +308,8 @@ const LABEL: Record<string, string> = {
 async function pool(type: U.ReqType, n: number, label: string) {
   const r = await U.preflight(S.addr!, ref, [req(type, n)]);
   if (!r.ok) throw new Error(r.reason); // explained before any wallet prompt
-  say("info", `Blend accepts. Approve <b>${esc(label)}</b> in Freighter…`);
-  const hash = await U.submitToPool(S.addr!, ref, [req(type, n)], freighterSigner(S.addr!));
+  say("info", `Blend accepts. Approve <b>${esc(label)}</b> in ${esc(walletName())}…`);
+  const hash = await U.submitToPool(S.addr!, ref, [req(type, n)], walletSigner(S.addr!));
   remember(label, hash);
   return hash;
 }
@@ -326,11 +318,6 @@ async function act(what: string) {
   if (what === "disconnect") {
     disconnect();
     Object.assign(S, { addr: null, acct: null, pos: null, msg: null });
-    return draw();
-  }
-  if (what === "recheck") {
-    if (await installed()) return location.reload();
-    S.stillMissing = true;
     return draw();
   }
   if (what === "alerts") {
@@ -343,7 +330,7 @@ async function act(what: string) {
   try {
     let hash: string | undefined;
     let done = "";
-    const sign = () => freighterSigner(S.addr!);
+    const sign = () => walletSigner(S.addr!);
     switch (what) {
       case "connect":
         S.addr = await connect();
@@ -358,14 +345,14 @@ async function act(what: string) {
         if (n > (S.acct?.xlm ?? 0) - 5) throw new Error("Keep at least 5 XLM for fees and reserves: try a smaller amount.");
         const q = await U.quoteUsdc(n);
         if (!q) throw new Error("No route from XLM to USDC on the testnet DEX right now. Try a smaller amount.");
-        say("info", `Swapping ${fmt(n, 0)} XLM for about ${fmt(q.usdc, 4)} USDC. Approve in Freighter…`);
+        say("info", `Swapping ${fmt(n, 0)} XLM for about ${fmt(q.usdc, 4)} USDC. Approve in ${esc(walletName())}…`);
         hash = await U.buyUsdc(S.addr!, n, q, !!S.acct?.usdc.trusted, sign());
         remember(`Swapped ${n} XLM for USDC`, hash);
         done = "USDC is in your wallet.";
         break;
       }
       case "trust":
-        say("info", `Adding a ${M.code} trustline: this is your approval request. Approve in Freighter…`);
+        say("info", `Adding a ${M.code} trustline: this is your approval request. Approve in ${esc(walletName())}…`);
         hash = await U.addTrustline(S.addr!, U.classicAsset(M.rwa_asset), sign());
         remember(`Requested approval to hold ${M.code}`, hash);
         done = `Request sent. The issuer sees it in the Issuer desk below and approves it with their own key.`;
@@ -395,11 +382,6 @@ async function act(what: string) {
     await refresh();
   } catch (e: any) {
     S.busy = null;
-    if (what === "connect" && !(await installed())) {
-      S.noFreighter = true; // the card itself explains how to install it
-      S.msg = null;
-      return draw();
-    }
     say("bad", esc(String(e?.message ?? e)));
   }
 }
@@ -445,7 +427,6 @@ reveal();
   // Pool data and the wallet check run side by side, so neither waits for the other.
   const pool = refresh().catch((e) => say("bad", `Could not read testnet: ${esc(String(e?.message ?? e))}. Try reloading.`));
   S.addr = await reconnect().catch(() => null);
-  if (!S.addr) S.noFreighter = !(await installed());
   S.checking = false;
   if (S.addr) await refresh().catch(() => {});
   else if (!S.busy) draw();

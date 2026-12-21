@@ -37,7 +37,7 @@ No environment variables or secrets are needed for these. To deploy your own ful
 | Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
 | Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
-| **Lend & borrow page with Freighter**: fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
+| **Lend & borrow page with any Stellar wallet** (Varial, MetaMask, xBull, LOBSTR… via Stellar Wallets Kit): fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
 | Live supply and borrow rates (Blend v2's rate curve on each reserve's on-chain settings), a loan calculator with the liquidation NAV, and an Issuer desk listing every holder | A rate history chart: Blend keeps only the current rate on-chain |
 | Activity: a step-by-step replay of the freeze run, and the watcher's recent reactions read from Horizon | |
 
@@ -45,9 +45,9 @@ Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bon
 
 ## Use it as a lender or borrower
 
-Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with the [Freighter](https://www.freighter.app/) wallet set to **Testnet**:
+Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with any Stellar wallet through [Stellar Wallets Kit](https://stellarwalletskit.dev): Varial (formerly Freighter), MetaMask, xBull, LOBSTR, Albedo, Hana or Rabet, set to **Testnet**:
 
-1. **Connect Freighter.** The site never sees your key; Freighter shows and signs each transaction.
+1. **Connect a wallet.** *Connect a wallet* opens a picker with every supported wallet (install links for the ones you don't have). The site never sees your key; the wallet shows and signs each transaction.
 2. **Get test money.** *Fund with Friendbot* gives 10,000 test XLM. *Swap for USDC* trades some for Blend's test USDC on the Stellar DEX, with a live quote first.
 3. **Lend.** Type an amount: Blend runs it as a pre-flight check while you type ("✓ Blend would accept…" or the reason it wouldn't). Then *Lend*, *Withdraw* or *Withdraw all*.
 4. **Borrow.** The bond is regulated, so *Request approval* first. That adds a trustline the issuer hasn't authorized yet, and it appears in the page's **Issuer desk**. The issuer approves it with their own key:
@@ -55,9 +55,9 @@ Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with
 5. **Know the cost.** Each card shows the rate now: what lenders earn and what borrowers pay a year, from Blend's own rate curve. The Borrow card also shows the NAV at which your loan could be liquidated. The Dashboard's loan calculator works the same numbers out before you sign anything.
 6. **Stay informed.** A banner says in plain words whether the pool is open, on ice or frozen, and why. Turn on browser alerts to be told when RWA Guard pauses the pool.
 
-Refusals are explained before Freighter ever opens: an unsafe loan, a paused pool, a missing price or too little liquidity each get one sentence, taken from Blend's own error codes.
+Refusals are explained before the wallet ever opens: an unsafe loan, a paused pool, a missing price or too little liquidity each get one sentence, taken from Blend's own error codes.
 
-`npm run e2e` (with the project's issuer keys) runs the same journey as a brand-new user on DEMO26, using the page's own code (`web/src/lib/userflow.ts`) with a throwaway key in place of Freighter. Its last run (2026-12-21, 18:11 UTC, [log](deployments/runs/user-journey-run.txt)):
+`npm run e2e` (with the project's issuer keys) runs the same journey as a brand-new user on DEMO26, using the page's own code (`web/src/lib/userflow.ts`) with a throwaway key in place of a wallet. Its last run (2026-12-21, 18:11 UTC, [log](deployments/runs/user-journey-run.txt)):
 
 | Step | Transaction |
 |---|---|
@@ -86,8 +86,8 @@ Regulated assets keep issuer powers because the law requires them. Their holders
 | **Real estate and private credit** | Investors in restricted notes | Transfer limited to approved investors | Defaulted collateral goes only to approved liquidators |
 
 **The DELI26 story** (every step is a real testnet transaction, listed under [Testnet deployment](#testnet-deployment)):
-1. Corner Deli LLC issues 100,000 DELI26 at $1.00.
-2. A holder borrows 400 USDC against 1,000 DELI26.
+1. Corner Deli LLC issues 100,000 DELI26 at $1.00. (Corner Deli is a sample issuer made up for this project, not a real company; DELI26 is a real testnet token whose issuer key we hold.)
+2. A holder borrows 450 USDC against 1,000 DELI26.
 3. Say a court order makes the deli freeze the pool's DELI26. The guard freezes the pool within seconds, and new loans are refused.
 4. When the freeze lifts, the pool reopens by itself.
 5. If a loan defaults (shown on the DEMO26 test bond), only an issuer-approved liquidator receives the collateral.
@@ -163,7 +163,7 @@ The **watcher** ([watcher/watcher.mjs](watcher/watcher.mjs)) closes the gap betw
 
 ## Blend
 
-The pool runs on **Blend v2's own contracts**: the pool, backstop, pool factory and emitter wasm installed on testnet, deployed from their hashes (see [wasm/SHA256SUMS](wasm/SHA256SUMS)), plus Blend's comet LP.
+The pool runs on **Blend v2's own contracts** (v2 as installed on testnet when this was built; Blend has since shipped v2.1, which this project hasn't moved to): the pool, backstop, pool factory and emitter wasm installed on testnet, deployed from their hashes (see [wasm/SHA256SUMS](wasm/SHA256SUMS)), plus Blend's comet LP.
 
 A new Blend pool only lends once its backstop holds roughly 160k BLND of LP. Blend's testnet faucet gives 5,000 BLND once per account, so this project deploys **its own instance** of the Blend protocol from those unchanged wasm files, with its own testnet BLND in the backstop. Blend's testnet USDC (from Blend's faucet) is the lending asset.
 
@@ -171,7 +171,7 @@ A new Blend pool only lends once its backstop holds roughly 160k BLND of LP. Ble
 
 Two guarded markets run on one self-deployed Blend instance. Each has its own asset, issuer, NAV oracle, Blend pool, backstop deposit and guard:
 
-- **DELI26**, the Corner Deli LLC revenue bond. NAV 1.00.
+- **DELI26**, the Corner Deli LLC revenue bond. NAV 1.00. Corner Deli is a **sample issuer, not a real company**; the project holds its issuer key.
 - **DEMO26**, a demo test bond, **not a real business**. It exists so a liquidation can run live, by lowering its NAV, without touching DELI26.
 
 Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-market IDs in [deployments/markets/](deployments/markets/).
@@ -260,7 +260,7 @@ Reaction is the time from the issuer's ledger to the watcher's sync ledger (5 s 
 
 ## How to run
 
-Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22.12+, `bash`, `curl` and `openssl`. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0, on Protocol 30. You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
+Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22.12+, `bash`, `curl` and `openssl`. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0 and @stellar-wallets-kit/kit 3.0.0-beta.1, on Protocol 30 "Bell" (Stellar's versions page lists CLI 30.0.1, Rust SDK 30.0.0 and JS SDK 17.4.0; the 30.x patch releases used here target the same protocol). You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
 
 ```bash
 cargo test                          # guard tests run against Blend's real v2 wasm
@@ -287,7 +287,7 @@ bash scripts/replace_guard.sh <CODE>                  # upgrade a market's guard
 
 Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at least once a day. Here it runs every 12 hours from Windows Task Scheduler. The watcher runs as a long-lived process; start it with `scripts/watcher.sh` on any always-on machine.
 
-**Web app** (reads the live contracts from the browser; the Lend & borrow page signs with Freighter):
+**Web app** (reads the live contracts from the browser; the Lend & borrow page signs with the user's own wallet through Stellar Wallets Kit):
 
 ```bash
 cd web && npm install && npm run dev

@@ -72,7 +72,7 @@ page.innerHTML = `
       </div>
       <ol class="timeline">
         ${[
-          ["Issue", "Corner Deli LLC issues 100,000 <b>DELI26</b>: a revenue bond at $1.00, 7.6% coupon, maturing 2027-06-30. Only accounts the deli approves can hold it.", ""],
+          ["Issue", "Corner Deli LLC (a sample issuer, not a real company) issues 100,000 <b>DELI26</b>: a revenue bond at $1.00, 7.6% coupon, maturing 2027-06-30. Only accounts the deli approves can hold it.", ""],
           ["Borrow", "A bondholder posts 1,000 DELI26 ($1,000) as collateral on Blend and borrows <b>400 USDC</b> from lenders. Their limit is about $475: 50% of the bond's value, times the 95% factor Blend applies to USDC debt.", "ed6529cb32bc4c0dcd1a9ee9ecdbfd36540f82969de83c7bba0fd14458a0127a"],
           ["Trouble", "Say a court order forces the deli to <b>freeze</b> the DELI26 held in the lending pool. The collateral can no longer move.", "1712c10951bd6b2e928db9b1d39bd4a5f50000a2475daf12a60b8130434b7c1f"],
           ["Guard", "RWA Guard sees it on-chain and <b>freezes the pool</b>. A new 1 USDC loan, well inside the borrower's limit, is refused. Lenders stop lending against collateral that can't move.", "4238328b49d3bed75834a8097f2b80d7695db46846d5ecdb6f955da326882797"],
@@ -178,7 +178,7 @@ page.innerHTML = `
           <a class="btn ghost" href="./account.html">Lend &amp; borrow</a>
           <a class="btn ghost" href="./activity.html">See activity</a>
         </div>
-        <div class="note">No wallet needed to explore · connect Freighter to lend or borrow · Stellar testnet</div>
+        <div class="note">No wallet needed to explore · connect any Stellar wallet (Varial, MetaMask, xBull…) to lend or borrow · Stellar testnet</div>
       </div>
     </div>
   </div></section>`;

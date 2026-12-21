@@ -1,54 +1,98 @@
-// Freighter, Stellar's browser wallet: connect, check the network, sign.
-// The site never sees a secret key: Freighter shows each transaction and signs it itself.
-import { getAddress, getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
+// Any Stellar wallet, through Stellar Wallets Kit: Varial (formerly Freighter), MetaMask, xBull,
+// LOBSTR, Albedo, Hana and Rabet. The site never sees a secret key: the wallet shows each
+// transaction and signs it itself.
+import { StellarWalletsKit } from "@stellar-wallets-kit/kit/sdk";
+import { Networks } from "@stellar-wallets-kit/kit";
+import { VarialModule } from "@stellar-wallets-kit/kit/modules/varial";
+import { MetaMaskModule } from "@stellar-wallets-kit/kit/modules/metamask";
+import { xBullModule } from "@stellar-wallets-kit/kit/modules/xbull";
+import { LobstrModule } from "@stellar-wallets-kit/kit/modules/lobstr";
+import { AlbedoModule } from "@stellar-wallets-kit/kit/modules/albedo";
+import { HanaModule } from "@stellar-wallets-kit/kit/modules/hana";
+import { RabetModule } from "@stellar-wallets-kit/kit/modules/rabet";
 import { NETWORK, Signer } from "./userflow";
 
-export const FREIGHTER_URL = "https://www.freighter.app/";
+const KEY = "rwaguard.wallet"; // { id, address } of the wallet this browser connected
 
 export class WalletError extends Error {}
 
-export async function installed(): Promise<boolean> {
+let ready = false;
+function kit() {
+  if (!ready) {
+    StellarWalletsKit.init({
+      modules: [new VarialModule(), new MetaMaskModule(), new xBullModule(), new LobstrModule(), new AlbedoModule(), new HanaModule(), new RabetModule()],
+      network: Networks.TESTNET,
+      authModal: { showInstallLabel: true, hideUnsupportedWallets: false },
+    });
+    ready = true;
+  }
+  return StellarWalletsKit;
+}
+
+const message = (e: any) => String(e?.message ?? e?.error?.message ?? e ?? "");
+
+/** The wallet's network, when the wallet can report it; refuses anything but testnet. */
+async function checkNetwork() {
+  let n: { network: string; networkPassphrase: string };
   try {
-    return (await isConnected()).isConnected === true;
+    n = await kit().getNetwork();
   } catch {
-    return false;
+    return; // some wallets can't report a network; signing still names testnet explicitly
+  }
+  if (n.networkPassphrase && n.networkPassphrase !== NETWORK)
+    throw new WalletError(`Your wallet is on ${n.network || "another network"}. Switch it to Testnet and try again.`);
+}
+
+/** Opens the wallet picker. Returns the user's public address. */
+export async function connect(): Promise<string> {
+  let address: string;
+  try {
+    ({ address } = await kit().authModal());
+  } catch (e) {
+    throw new WalletError(message(e) || "No wallet was connected.");
+  }
+  if (!address) throw new WalletError("The wallet didn't share an address.");
+  await checkNetwork();
+  localStorage.setItem(KEY, JSON.stringify({ id: kit().selectedModule.productId, address }));
+  return address;
+}
+
+/** The address this browser connected before, without opening any wallet window. */
+export async function reconnect(): Promise<string | null> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (!saved?.id || !saved?.address) return null;
+    kit().setWallet(saved.id);
+    return saved.address;
+  } catch {
+    return null;
   }
 }
 
-async function checkNetwork() {
-  const n = await getNetworkDetails();
-  if (n.error) throw new WalletError(n.error.message ?? "Freighter couldn't report its network");
-  if (n.networkPassphrase !== NETWORK)
-    throw new WalletError(`Freighter is on ${n.network || "another network"}. Switch it to Testnet (Freighter > Settings > Network) and try again.`);
-}
-
-/** Ask Freighter for access. Returns the user's public address. */
-export async function connect(): Promise<string> {
-  if (!(await installed())) throw new WalletError("Freighter isn't installed in this browser.");
-  const r = await requestAccess();
-  if (r.error || !r.address) throw new WalletError(r.error?.message ?? "Access was not granted in Freighter.");
-  await checkNetwork();
-  localStorage.setItem("rwaguard.connected", "1");
-  return r.address;
-}
-
-/** The address if this site was already allowed and the user hasn't disconnected here. */
-export async function reconnect(): Promise<string | null> {
-  if (localStorage.getItem("rwaguard.connected") !== "1" || !(await installed())) return null;
-  const r = await getAddress();
-  return r.address || null;
+/** Name of the connected wallet, for messages like "Approve in Varial". */
+export function walletName(): string {
+  try {
+    return ready ? kit().selectedModule.productName : "your wallet";
+  } catch {
+    return "your wallet";
+  }
 }
 
 export function disconnect() {
-  localStorage.removeItem("rwaguard.connected");
+  localStorage.removeItem(KEY);
+  if (ready) kit().disconnect().catch(() => {});
 }
 
-/** Signs with Freighter: the wallet shows the transaction and the user approves or rejects it. */
-export function freighterSigner(address: string): Signer {
+/** Signs with the connected wallet: it shows the transaction and the user approves or rejects it. */
+export function walletSigner(address: string): Signer {
   return async (txXdr) => {
     await checkNetwork();
-    const r = await signTransaction(txXdr, { networkPassphrase: NETWORK, address });
-    if (r.error || !r.signedTxXdr) throw new WalletError(r.error?.message ?? "The transaction was rejected in Freighter.");
-    return r.signedTxXdr;
+    try {
+      const r = await kit().signTransaction(txXdr, { networkPassphrase: NETWORK, address });
+      if (!r.signedTxXdr) throw new Error("no signature");
+      return r.signedTxXdr;
+    } catch (e) {
+      throw new WalletError(message(e) || `The transaction was rejected in ${walletName()}.`);
+    }
   };
 }

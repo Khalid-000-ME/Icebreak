@@ -1,5 +1,5 @@
 // Everything an end user does with a guarded market, as real testnet transactions.
-// It has no browser or wallet dependency: the caller passes a `Signer` (Freighter in the
+// It has no browser or wallet dependency: the caller passes a `Signer` (the user's wallet in the
 // web app, a local test key in scripts/e2e-user.mjs), so the same code runs in both.
 import {
   Account,

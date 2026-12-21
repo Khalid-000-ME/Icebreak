@@ -67,9 +67,9 @@ Page-specific checks:
 - **How it works**: the diagram and explanations match what the contracts actually do
   (`contracts/guard/src/lib.rs`).
 
-- **Lend & borrow** (`account.html`): without Freighter it explains how to install it; the pool banner matches
+- **Lend & borrow** (`account.html`): *Connect a wallet* opens a picker listing Varial, MetaMask, xBull, LOBSTR, Albedo, Hana and Rabet, with install links for missing ones; the pool banner matches
   the Dashboard's status; typing an amount shows Blend's pre-flight verdict; the Issuer desk lists pending
-  approvals and every holder with a working freeze or unfreeze command. With Freighter on Testnet (only if I connect it myself), walk the checklist: fund, swap, lend,
+  approvals and every holder with a working freeze or unfreeze command. With a wallet on Testnet (only if I connect it myself), walk the checklist: fund, swap, lend,
   withdraw, request approval. Never enter a password or approve a wallet prompt for me.
 
 ## 3. Live behaviour (only with my OK)

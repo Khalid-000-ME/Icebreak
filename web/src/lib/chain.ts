@@ -38,7 +38,7 @@ const S12 = 1_000_000_000_000n;
 // Simulation needs a source account but signs nothing; any address works.
 const READER = new Account(D.operator, "0");
 
-async function read<T = any>(contractId: string, method: string, ...args: xdr.ScVal[]): Promise<T> {
+export async function read<T = any>(contractId: string, method: string, ...args: xdr.ScVal[]): Promise<T> {
   const tx = new TransactionBuilder(READER, { fee: "100", networkPassphrase: Networks.TESTNET })
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(30)
@@ -70,7 +70,10 @@ export interface Snapshot {
   risk: Risk;
   config: { max_nav_age: bigint; shortfall_tolerance: bigint };
   rwaPrice: { price: bigint; timestamp: bigint } | null;
+  /** USDC price the pool uses: the median from price_guard, rescaled to 7 decimals. */
   usdcPrice: { price: bigint; timestamp: bigint } | null;
+  /** Each upstream USDC feed price_guard reads (Reflector, RedStone). */
+  usdcFeeds: FeedReading[];
   terms: { name: string; coupon_bps: number; maturity: bigint; supply: bigint; max_ltv_bps: number } | null;
   usdc: ReserveView;
   rwa: ReserveView;
@@ -78,6 +81,28 @@ export interface Snapshot {
   borrower: PositionView;
   /** USDC debt Blend moved to the backstop after a liquidation left it uncovered (bad debt). */
   backstopDebt: number;
+}
+
+export interface FeedReading {
+  name: string; // "Reflector" | "RedStone"
+  contract: string;
+  price: number; // USD
+  timestamp: number; // seconds
+  fresh: boolean;
+  ok: boolean;
+}
+
+/** Every feed's reading from price_guard, the contract that gives the pools their USDC price. */
+export async function usdcFeeds(): Promise<FeedReading[]> {
+  const rows = await read<any[]>(D.price_guard, "readings");
+  return rows.map((r) => ({
+    name: String(r.feed[0]),
+    contract: String(r.feed[1]),
+    price: Number(r.price) / 1e14,
+    timestamp: Number(r.timestamp),
+    fresh: r.fresh,
+    ok: r.ok,
+  }));
 }
 
 export interface ReserveView {
@@ -109,7 +134,7 @@ function reserve(r: any): ReserveView {
 }
 
 export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
-  const [cfg, admin, risk, gcfg, rwaPrice, usdcPrice, terms, rU, rR, bal, pos, bpos] = await Promise.all([
+  const [cfg, admin, risk, gcfg, rwaPrice, usdcPrice, terms, rU, rR, bal, pos, bpos, feeds] = await Promise.all([
     read(M.pool, "get_config"),
     read<string>(M.pool, "get_admin"),
     read<Risk>(M.guard, "risk"),
@@ -122,6 +147,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     read<bigint>(M.rwa, "balance", addr(M.pool)),
     read(M.pool, "get_positions", addr(M.borrower)),
     read(M.pool, "get_positions", addr(D.blend_backstop)),
+    usdcFeeds(),
   ]);
   const usdc = reserve(rU);
   const rwa = reserve(rR);
@@ -145,6 +171,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     config: { max_nav_age: BigInt(gcfg.max_nav_age), shortfall_tolerance: BigInt(gcfg.shortfall_tolerance) },
     rwaPrice,
     usdcPrice,
+    usdcFeeds: feeds,
     terms,
     usdc,
     rwa,

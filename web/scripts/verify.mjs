@@ -71,6 +71,21 @@ for (const m of MARKETS) {
   report(status === expected, "Pool status follows the guard's rules", `status ${status}, rules give ${expected} (risk ${risk.score})`, true);
 }
 
+console.log("\nUSDC price: two independent oracles behind price_guard");
+for (const m of MARKETS) {
+  const src = await call(m.nav_oracle, "source", new Address(D.usdc).toScVal());
+  report(src?.[0] === "Reflector" && src?.[1] === D.price_guard, `${m.code} oracle takes USDC from price_guard`, `source(USDC) = ${JSON.stringify(src)}`);
+}
+const pg = await call(D.price_guard, "config");
+const ids = pg.feeds.map((f) => `${f[0]}:${f[1]}`);
+report(ids.includes(`Reflector:${D.reflector}`) && ids.includes(`RedStone:${D.redstone}`) && pg.min_sources >= 2,
+  "price_guard needs Reflector and RedStone to agree", `${D.price_guard}: min_sources ${pg.min_sources}, max deviation ${pg.max_deviation_bps} bps, max age ${pg.max_age} s`);
+const rd = await call(D.price_guard, "readings");
+const px = rd.filter((r) => r.ok).map((r) => Number(r.price) / 1e14);
+const spread = px.length > 1 ? (Math.max(...px) / Math.min(...px) - 1) * 10000 : 0;
+report(rd.every((r) => r.ok && r.fresh) && spread <= pg.max_deviation_bps, "Both USDC feeds are readable, fresh and agree right now",
+  rd.map((r) => `${r.feed[0]} ${r.ok ? (Number(r.price) / 1e14).toFixed(5) : "unreadable"} (${Math.round((Date.now() / 1000 - Number(r.timestamp)) / 60)} min)`).join(", ") + `, spread ${spread.toFixed(1)} bps`, true);
+
 console.log("\nLive runs: transactions on Horizon");
 for (const [claim, h] of TXS) {
   const t = await horizon(`/transactions/${h}`);

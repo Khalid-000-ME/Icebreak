@@ -27,9 +27,9 @@ stellar tx new set-options --source-account "$ISS" --set-required --set-revocabl
 RWA=$(stellar contract asset deploy --asset "$CODE:$ISSUER" --source operator $N 2>/dev/null \
   || stellar contract id asset --asset "$CODE:$ISSUER" $N)
 
-log "$CODE: price feed (issuer NAV + Reflector USDC)"
+log "$CODE: price feed (issuer NAV + USDC from price_guard)"
 ORACLE=$(stellar contract deploy --wasm $W/nav_oracle.wasm --source operator $N -- --admin "$OP" --publisher "$ISSUER")
-inv "$ORACLE" operator set_source --asset "$USDC" --source "{\"Reflector\":[\"$REFLECTOR\",\"USDC\"]}" >/dev/null
+inv "$ORACLE" operator set_source --asset "$USDC" --source "{\"Reflector\":[\"$(shared price_guard)\",\"USDC\"]}" >/dev/null
 inv "$ORACLE" operator set_source --asset "$RWA" --source '"Nav"' >/dev/null
 inv "$ORACLE" "$ISS" publish_nav --asset "$RWA" --nav "$NAV" >/dev/null
 inv "$ORACLE" "$ISS" set_terms --asset "$RWA" --terms "{\"name\":\"$ASSET_NAME\",\"coupon_bps\":$COUPON_BPS,\"maturity\":$MATURITY,\"supply\":\"$((SUPPLY * 10000000))\",\"max_ltv_bps\":$MAX_LTV_BPS}" >/dev/null

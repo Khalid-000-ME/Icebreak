@@ -21,7 +21,7 @@ The contracts are already live on Stellar testnet. To see and check them you nee
 ```bash
 git clone <this repo> && cd rwaguard
 npm run setup     # installs the web app and watcher dependencies
-npm run verify    # re-checks every on-chain claim below from your terminal: 22 checks, read-only
+npm run verify    # re-checks every on-chain claim below from your terminal: 26 checks, read-only
 npm run demo      # starts the web app at http://localhost:5173 (Overview, Verify, Dashboard, Activity)
 npm run watch     # optional: run your own watcher; it funds a fresh testnet account from Friendbot
 ```
@@ -33,10 +33,10 @@ No environment variables or secrets are needed for these. To deploy your own ful
 | Finished and live on testnet | Not finished, or out of scope |
 |---|---|
 | Guard contract as Blend pool admin: freeze, clawback, stale-NAV and risk rules | Mainnet. This is testnet only and **unaudited** |
-| NAV oracle: issuer NAV plus Reflector for USDC | A second independent USDC price source (only Reflector today) |
+| NAV oracle: issuer NAV; USDC from price_guard, the median of Reflector and RedStone | A third USDC source (Chainlink's testnet feed IDs aren't published yet; `set_config` can add one later) |
 | Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
-| Watcher, keeper, Verify page, `npm run verify`, 15 tests against Blend's wasm | A wallet-connected UI: the web app is read-only on purpose |
+| Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | A wallet-connected UI: the web app is read-only on purpose |
 
 Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bond and not a real business; it exists so a liquidation could run without moving DELI26's price.
 
@@ -81,13 +81,20 @@ Issuer (DELI26) --set_authorized / clawback--> Stellar Asset Contract
       v                                             v
  nav_oracle (SEP-40) <--lastprice-- Blend v2 pool <--set_status-- guard (pool admin)
       |                                   ^                        ^
-      +--USDC--> Reflector                | submit                 | sync (keeper, anyone)
-                                    lender / borrower / liquidator
+      +--USDC--> price_guard              | submit                 | sync (keeper, anyone)
+                   |                lender / borrower / liquidator
+                   +--> Reflector, RedStone (median, both must agree)
 ```
 
 **[contracts/nav_oracle](contracts/nav_oracle/src/lib.rs)** is the pool's single SEP-40 price feed:
 - **DELI26:** the issuer's NAV, stored with its timestamp, plus the bond terms.
-- **USDC:** read live from **Reflector** (`CCYOZJCO…`), rescaled from 14 to 7 decimals. Reflector's own timestamp is passed through unchanged.
+- **USDC:** read live from **[contracts/price_guard](contracts/price_guard/src/lib.rs)** ([`CAVTIBTP…`](https://stellar.expert/explorer/testnet/contract/CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS)), rescaled from 14 to 7 decimals.
+
+**price_guard** stops one oracle from setting the price of the loans by itself. It reads two independent feeds, **Reflector** (CEX/DEX aggregate, 14 decimals) and **RedStone** ([`CBIHT4HV…`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3), 8 decimals, millisecond timestamps), and returns their median. It returns **no price** if:
+- either feed can't be read or is older than 24 hours (the same limit Blend applies), or
+- either feed is more than 2% from the median.
+
+With no USDC price, Blend refuses new borrowing and liquidations instead of acting on one unconfirmed feed. The timestamp it returns is the older feed's, so freshness is never overstated. The feed list and limits are changed with an admin-only `set_config`.
 
 **[contracts/guard](contracts/guard/src/lib.rs)** is the Blend pool's admin. `sync()` can be called by anyone, and the keeper calls it on a schedule:
 
@@ -143,7 +150,7 @@ Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-mark
 | Asset (SAC) | [`CBV3OHND…`](https://stellar.expert/explorer/testnet/contract/CBV3OHNDRIH37B7MBLOSHUIWTCJWCL7MMNRJNDQNFBNU4K4VGUWQQXMZ) | [`CCLNJ277…`](https://stellar.expert/explorer/testnet/contract/CCLNJ277FS5URNIF4NBGJMLMCJYJ6TVBHNHXSL2GJ3B35YXCVWU34DVF) |
 | Issuer | [`GAZKHA6Q…`](https://stellar.expert/explorer/testnet/account/GAZKHA6Q526ZVA5F4OWCD76XL733RNWYXQXRXHF4NOYAALIZPM7RLL2N) | [`GB4AKNCE…`](https://stellar.expert/explorer/testnet/account/GB4AKNCEET5PWQFJXT4BC4RIKOC56JZ673TTW6DNIOB6KOGZW3O2FLMJ) |
 
-Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63).
+Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), USDC price_guard [`CAVTIBTP…`](https://stellar.expert/explorer/testnet/contract/CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), RedStone [`CBIHT4HV…`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3).
 
 ### Issuer-powers run on DELI26 (2026-12-21, 09:57–09:59 UTC)
 
@@ -228,6 +235,7 @@ Pages: **Overview**, **Verify** (re-checks every claim live from your browser: e
 - **The watcher is a liveness aid, not a trust point.** `sync` is permissionless and reads only on-chain state, so anyone can run a watcher; if it stops, the keeper still syncs every 12 hours.
 - **No exit market.** There's no Curve or AXIS route, because neither bond has a secondary market. Their liquidity score is 0, and it is stated honestly in the risk score.
 - **Clawback response.** On a clawback the guard freezes the pool. Recovering the gap is left to the issuer and pool operator, either by returning tokens or through Blend's bad-debt process. The guard can't rewrite Blend positions.
+- **USDC price needs both oracles.** Two feeds is the smallest quorum. If they disagree or one stops updating, the pools stop pricing USDC: lending and liquidation pause until both agree again. That is the intended trade-off. The 24-hour age limit is set by RedStone's update rhythm on testnet: it pushes USDC only when the price moves.
 - **DEMO26 is a test asset.** Its NAV drop is a demonstration on a bond labelled as not a real business. DELI26's NAV has stayed at 1.00.
 
 ## Credits

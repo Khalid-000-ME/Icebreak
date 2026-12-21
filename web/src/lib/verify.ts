@@ -1,9 +1,9 @@
 // Independent checks of every claim the project makes, run live in the browser
 // against Stellar testnet RPC and Horizon. Nothing here trusts our own scripts:
 // each check reads the chain and compares it with a reference.
-import { rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import sums from "../../../wasm/SHA256SUMS?raw";
-import { D, MARKETS, Market, server, snapshot, statusName } from "./chain";
+import { D, MARKETS, Market, read, server, snapshot, statusName, usdcFeeds } from "./chain";
 
 export const HORIZON = "https://horizon-testnet.stellar.org";
 
@@ -104,6 +104,41 @@ async function marketChecks(m: Market): Promise<Check[]> {
   ];
 }
 
+/** USDC price: two independent oracles behind price_guard, and every pool's oracle wired to it. */
+async function usdcChecks(): Promise<Check[]> {
+  const g = "USDC price";
+  const [cfg, feeds, sources] = await Promise.all([
+    read<any>(D.price_guard, "config"),
+    usdcFeeds(),
+    Promise.all(MARKETS.map((m) => read<any>(m.nav_oracle, "source", new Address(D.usdc).toScVal()))),
+  ]);
+  const ids = cfg.feeds.map((f: any) => `${f[0]}:${f[1]}`);
+  const wanted = [`Reflector:${D.reflector}`, `RedStone:${D.redstone}`];
+  const bad = feeds.filter((f) => !f.ok || !f.fresh);
+  const prices = feeds.filter((f) => f.ok).map((f) => f.price);
+  const spread = prices.length > 1 ? (Math.max(...prices) / Math.min(...prices) - 1) * 100 : 0;
+  return [
+    ...MARKETS.map((m, i) => ({
+      group: g,
+      claim: `The ${m.code} pool's oracle takes USDC from price_guard`,
+      verdict: (sources[i]?.[0] === "Reflector" && sources[i]?.[1] === D.price_guard ? "pass" : "fail") as Verdict,
+      evidence: `<code>source(USDC)</code> on ${ex("contract", m.nav_oracle)} is <code>${sources[i]?.[0]}</code> ${sources[i]?.[1] ? ex("contract", sources[i][1]) : ""}`,
+    })),
+    {
+      group: g,
+      claim: "price_guard needs two independent oracles, Reflector and RedStone, to agree",
+      verdict: wanted.every((w) => ids.includes(w)) && cfg.min_sources >= 2 ? "pass" : "fail",
+      evidence: `${ex("contract", D.price_guard)} reads ${cfg.feeds.map((f: any) => `${f[0]} ${ex("contract", f[1])}`).join(" and ")}; needs ${cfg.min_sources} fresh, within ${cfg.max_deviation_bps / 100}% of the median, under ${Number(cfg.max_age) / 3600} h old`,
+    },
+    {
+      group: g,
+      claim: "Both USDC feeds are readable, fresh and agree right now",
+      verdict: bad.length === 0 && spread * 100 <= cfg.max_deviation_bps ? "pass" : "attention",
+      evidence: feeds.map((f) => `${f.name} ${f.ok ? `$${f.price.toFixed(5)}, ${Math.round((Date.now() / 1000 - f.timestamp) / 60)} min old` : "unreadable"}`).join(" · ") + ` · spread ${spread.toFixed(3)}%`,
+    },
+  ];
+}
+
 /** Headline transactions from the README's live runs. Horizon keeps full history. */
 export const PROOF_TXS: [string, string][] = [
   ["Watcher froze the DELI26 pool 5 s after the issuer's freeze, with no manual sync (watcher run)", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
@@ -137,10 +172,11 @@ export async function runAll(onResult: (c: Check[]) => void) {
     ]).then(onResult),
     ...MARKETS.map((m) => marketChecks(m).then(onResult)),
     Promise.all(PROOF_TXS.map(txCheck)).then(onResult),
+    usdcChecks().then(onResult),
   ];
   const settled = await Promise.allSettled(jobs);
   settled.forEach((r, i) => {
     if (r.status === "rejected")
-      onResult([{ group: i === 0 ? "Blend protocol" : MARKETS[i - 1]?.code ?? "Live runs", claim: "Checks could not run", verdict: "fail", evidence: String(r.reason?.message ?? r.reason) }]);
+      onResult([{ group: i === 0 ? "Blend protocol" : MARKETS[i - 1]?.code ?? (i === MARKETS.length + 1 ? "Live runs" : "USDC price"), claim: "Checks could not run", verdict: "fail", evidence: String(r.reason?.message ?? r.reason) }]);
   });
 }

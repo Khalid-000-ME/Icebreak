@@ -142,7 +142,7 @@ page.innerHTML = `
         .map((r) => {
           const items = r
             ? [["Horizon", "Issuer flags"], ["Comet LP", "Backstop"], ["USDC", "Lending asset"], ["Rust", "Contracts"], ["Stellar Expert", "Every tx linked"], ["Node watcher", "5 s reaction"], ["GitHub Actions", "CI"]]
-            : [["Stellar Asset Contract", "Freeze & clawback"], ["Soroban", "Smart contracts"], ["Blend v2", "Lending pools"], ["Reflector", "USDC price"], ["SEP-40", "Oracle interface"], ["Dutch auctions", "Liquidation"], ["Testnet", "Live today"]];
+            : [["Stellar Asset Contract", "Freeze & clawback"], ["Soroban", "Smart contracts"], ["Blend v2", "Lending pools"], ["Reflector + RedStone", "USDC price, 2 oracles"], ["SEP-40", "Oracle interface"], ["Dutch auctions", "Liquidation"], ["Testnet", "Live today"]];
           const tiles = items.map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
           return `<div class="track ${r ? "rev" : ""}">${tiles}${tiles}</div>`;
         })
@@ -251,7 +251,7 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
   snaps.forEach((s, i) => ticks.push([`${usd(s.usdc.borrowed, 2)}`, "USDC borrowed", MARKETS[i].code]));
   if (range !== null) ticks.push([range, "watcher reaction", `${reactions.length} measured`]);
   ticks.push(["200", "DEMO26 liquidated", "issuer-approved buyer"]);
-  if (snaps[0]?.usdcPrice) ticks.push([`$${usd(Number(snaps[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "Reflector"]);
+  if (snaps[0]?.usdcPrice) ticks.push([`$${usd(Number(snaps[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "median of 2 oracles"]);
   const t = ticks.map(([v, l, s]) => `<div class="tick"><span class="v">${v}</span><span class="l">${l}<small>${s}</small></span></div>`).join("");
   document.getElementById("ticker")!.innerHTML = t + t;
 
@@ -269,7 +269,9 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
     rows.push(`<a class="prow" href="${EXPLORER}/contract/${m.guard}" target="_blank" rel="noopener"><i class="d ${s.admin === m.guard ? "ok" : "bad"}"></i><div><b>${m.code} guard</b><span>${s.admin === m.guard ? "is the pool admin" : "not pool admin"}</span></div><div class="r">risk ${s.risk.score}</div></a>`);
   });
   if (snaps[0]) {
-    rows.push(`<div class="prow"><i class="d ok"></i><div><b>Reflector</b><span>USDC price feed</span></div><div class="r">${snaps[0].usdcPrice ? ago(now - Number(snaps[0].usdcPrice.timestamp)) : "–"}</div></div>`);
+    for (const f of snaps[0].usdcFeeds)
+      rows.push(`<a class="prow" href="${EXPLORER}/contract/${f.contract}" target="_blank" rel="noopener"><i class="d ${f.ok && f.fresh ? "ok" : "bad"}"></i><div><b>${f.name}</b><span>USDC $${usd(f.price, 4)}</span></div><div class="r">${f.ok ? ago(now - f.timestamp) : "unreadable"}</div></a>`);
+    rows.push(`<div class="prow"><i class="d ${snaps[0].usdcPrice ? "ok" : "bad"}"></i><div><b>USDC price_guard</b><span>median, both feeds within 2%</span></div><div class="r">${snaps[0].usdcPrice ? "pricing" : "no price"}</div></div>`);
     rows.push(`<div class="prow"><i class="d ok"></i><div><b>Keeper</b><span>issuer flags attested</span></div><div class="r">${ago(now - Number(snaps[0].risk.flags.attested_at))}</div></div>`);
   }
   document.getElementById("status")!.innerHTML = rows.join("") || `<div class="error" style="margin:16px">Could not reach the testnet RPC. Try reloading.</div>`;

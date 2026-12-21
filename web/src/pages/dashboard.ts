@@ -111,11 +111,18 @@ function render(s: Snapshot) {
           <tbody>
             <tr><td>${M.code}</td><td>Issuer NAV</td><td class="num">$${usd(nav, 4)}</td>
               <td class="num">${ago(Number(s.risk.nav_age))}</td></tr>
-            <tr><td>USDC</td><td>Reflector</td><td class="num">$${usd(usdcPx, 4)}</td>
+            <tr><td>USDC</td><td><b>Median used by the pool</b></td><td class="num">${s.usdcPrice ? `$${usd(usdcPx, 4)}` : "no price"}</td>
               <td class="num">${s.usdcPrice ? ago(now - Number(s.usdcPrice.timestamp)) : "-"}</td></tr>
+            ${s.usdcFeeds
+              .map(
+                (f) => `<tr><td></td><td>${link("contract", f.contract, f.name)} ${
+                  !f.ok ? `<span class="pill bad">unreadable</span>` : f.fresh ? "" : `<span class="pill bad">stale</span>`
+                }</td><td class="num">${f.ok ? `$${usd(f.price, 4)}` : "-"}</td><td class="num">${f.ok ? ago(now - f.timestamp) : "-"}</td></tr>`
+              )
+              .join("")}
           </tbody>
         </table>
-        <p class="small muted">Blend rejects any price older than 24 hours. A keeper republishes the NAV every 12 hours.</p>
+        <p class="small muted">USDC comes from two independent oracles. If either is older than 24 hours, unreadable, or more than 2% from their median, there's no USDC price, so the pool can't lend or liquidate on a single feed. Blend rejects any price older than 24 hours. A keeper republishes the NAV every 12 hours.</p>
       </div>
       <div class="card">
         <h2>Pool reserves</h2>
@@ -139,7 +146,7 @@ function render(s: Snapshot) {
         <dt>Blend pool</dt><dd>${link("contract", M.pool, M.pool)} <span class="muted small">status ${s.status} (${statusName(s.status)})</span></dd>
         <dt>NAV oracle</dt><dd>${link("contract", M.nav_oracle, M.nav_oracle)}</dd>
         <dt>${M.code}</dt><dd>${link("contract", M.rwa, M.rwa)} <span class="muted small">${M.rwa_asset.split(":")[0]} issued by ${link("account", M.issuer)}</span></dd>
-        <dt>Reflector</dt><dd>${link("contract", D.reflector, D.reflector)}</dd>
+        <dt>USDC price_guard</dt><dd>${link("contract", D.price_guard, D.price_guard)} <span class="muted small">median of Reflector and RedStone</span></dd>
       </dl>
     </div>`;
 }

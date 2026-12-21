@@ -1,4 +1,4 @@
-import { MARKETS } from "../lib/chain";
+import { MARKETS, D as G } from "../lib/chain";
 
 const D = MARKETS.find((m) => m.code === "DELI26") ?? MARKETS[0];
 import { layout, link } from "../lib/layout";
@@ -7,7 +7,7 @@ const page = layout("how.html");
 page.innerHTML = `
   <div class="page-head"><div><div class="eyebrow">Architecture</div><h1>How it works</h1>
   <p class="lede" style="margin:0">Five parts, all on Stellar testnet. The guard is the only new piece of logic in the lending
-  path: everything else is Stellar's own asset contract, Blend's own pool code and Reflector's price feed.</p></div></div>
+  path: everything else is Stellar's own asset contract, Blend's own pool code, and the Reflector and RedStone price feeds.</p></div></div>
 
   <div class="flow">Issuer (DELI26) ──set_authorized / clawback──▶ Stellar Asset Contract
       │                                              │
@@ -15,8 +15,9 @@ page.innerHTML = `
       ▼                                              ▼
  NAV oracle (SEP-40) ◀──lastprice── Blend v2 pool ◀──set_status── Guard (pool admin)
       │                                   ▲                        ▲
-      └──USDC──▶ Reflector                │ submit                 │ sync (keeper, anyone)
-                                 lender · borrower · liquidator</div>
+      └──USDC──▶ price_guard              │ submit                 │ sync (keeper, anyone)
+             median of Reflector         lender · borrower · liquidator
+             and RedStone</div>
 
   <div class="grid g2 section">
     <div class="card"><h3>1 · The asset</h3><p><strong>DELI26</strong> is a classic Stellar asset with
@@ -24,7 +25,9 @@ page.innerHTML = `
       Stellar Asset Contract ${link("contract", D.rwa)}. Freeze and clawback are the network's own issuer powers.</p></div>
     <div class="card"><h3>2 · The price feed</h3><p>A Blend pool reads every price from one SEP-40 oracle
       ${link("contract", D.nav_oracle)}. For DELI26 it returns the issuer's published NAV with its timestamp.
-      For USDC it reads Reflector live and rescales the price from 14 to 7 decimals.</p></div>
+      For USDC it asks ${link("contract", G.price_guard)}, which reads Reflector and RedStone live and returns their
+      median. If either is unreadable or older than 24 hours, or they are more than 2% apart, it returns no price, so the pool
+      can't lend or liquidate on one unconfirmed feed.</p></div>
     <div class="card"><h3>3 · The lending market</h3><p>A Blend v2 pool ${link("contract", D.pool)} running
       Blend's unchanged contract code, deployed from the wasm Blend installed on testnet. DELI26 is collateral
       at a 50% factor; USDC is lent and borrowed.</p></div>

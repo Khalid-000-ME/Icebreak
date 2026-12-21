@@ -45,6 +45,11 @@ stellar contract deploy --wasm-hash "$H_BACKSTOP" --salt "$S_BACKSTOP" --source 
 stellar contract deploy --wasm-hash "$H_FACTORY" --salt "$S_FACTORY" --source operator $N -- \
   --pool_init_meta "{\"backstop\":\"$BACKSTOP_ID\",\"blnd_id\":\"$BLND\",\"pool_hash\":\"$H_POOL\"}" >/dev/null
 
+stellar contract build >/dev/null
+log "USDC price_guard (Reflector + RedStone, median, fails closed)"
+PRICE_GUARD=$(stellar contract deploy --wasm target/wasm32v1-none/release/price_guard.wasm --source operator $N -- \
+  --admin "$OP" --config "{\"symbol\":\"USDC\",\"feeds\":[{\"Reflector\":[\"$REFLECTOR\",\"USDC\"]},{\"RedStone\":[\"$REDSTONE\",\"USDC\"]}],\"max_age\":$PG_MAX_AGE,\"min_sources\":$PG_MIN_SOURCES,\"max_deviation_bps\":$PG_MAX_DEVIATION_BPS}")
+
 mkdir -p deployments/markets
 rm -f deployments/markets/*.json
 cat > deployments/testnet.json <<JSON
@@ -53,6 +58,8 @@ cat > deployments/testnet.json <<JSON
   "start_ledger": ${START_LEDGER:-1},
   "usdc": "$USDC",
   "reflector": "$REFLECTOR",
+  "redstone": "$REDSTONE",
+  "price_guard": "$PRICE_GUARD",
   "blend_backstop": "$BACKSTOP_ID",
   "blend_pool_factory": "$FACTORY_ID",
   "blend_emitter": "$EMITTER",
@@ -65,7 +72,6 @@ cat > deployments/testnet.json <<JSON
 }
 JSON
 
-stellar contract build >/dev/null
 for f in scripts/markets/*.sh; do bash scripts/add_market.sh "$(basename "$f" .sh)"; done
 log "Keeper first run"
 bash scripts/keeper.sh

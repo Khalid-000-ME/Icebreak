@@ -37,7 +37,8 @@ SOFTWARE.
 ## Comet: GNU AGPL-3.0
 
 File: `comet.wasm`, the weighted BLND:USDC pool used as Blend's backstop LP token.
-License: GNU Affero General Public License, version 3: https://www.gnu.org/licenses/agpl-3.0.html
+License: GNU Affero General Public License, version 3. Full text: [LICENSE-AGPL-3.0.txt](LICENSE-AGPL-3.0.txt)
+(from https://www.gnu.org/licenses/agpl-3.0.txt).
 
 **Corresponding source:** https://github.com/CometDEX/comet-contracts-v1 . This binary is distributed
 unmodified, as shipped by Blend for its backstop, and is used only as a separate contract on-chain; RWA Guard's

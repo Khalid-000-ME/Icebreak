@@ -1,4 +1,8 @@
 import { events } from "../lib/chain";
+import watcherLog from "../../../deployments/runs/watcher-log.jsonl?raw";
+
+/** Sync transactions sent by the watcher, from its own log. */
+const WATCHER_TX = new Set(watcherLog.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l).sync_tx as string));
 import { layout, link, showError } from "../lib/layout";
 
 const page = layout("activity.html");
@@ -26,10 +30,10 @@ const TONE: Record<string, string> = {
   try {
     const list = await events();
     if (!list.length) {
-      const rs = list.filter((e) => e.reactedIn !== undefined).map((e) => e.reactedIn!);
+      const rs = list.filter((e) => e.reactedIn !== undefined && WATCHER_TX.has(e.tx)).map((e) => e.reactedIn!);
     if (rs.length)
       document.getElementById("reacts")!.innerHTML = `<div class="reacts">
-        <div><div class="v">${rs.length}</div><div class="l">automatic guard reactions</div></div>
+        <div><div class="v">${rs.length}</div><div class="l">watcher reactions (no manual sync)</div></div>
         <div><div class="v">${Math.min(...rs)} s</div><div class="l">fastest</div></div>
         <div><div class="v">${(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1)} s</div><div class="l">average</div></div>
         <div><div class="v">${list.length}</div><div class="l">events on-chain</div></div></div>`;
@@ -46,7 +50,7 @@ const TONE: Record<string, string> = {
             return `<tr><td class="mono small">${e.at.replace("T", " ").replace("Z", "")}</td>
               <td><a href="./dashboard.html?m=${e.market}">${e.market}</a></td>
               <td>${label}</td><td>${e.detail}${
-                e.reactedIn !== undefined ? ` <span class="pill ok">guard reacted in ${e.reactedIn}s</span>` : ""
+                e.reactedIn !== undefined ? ` <span class="pill ${WATCHER_TX.has(e.tx) ? "ok" : ""}">${WATCHER_TX.has(e.tx) ? "watcher" : "script"} sync, ${e.reactedIn} s after the issuer</span>` : ""
               }</td><td class="num">${link("tx", e.tx)}</td></tr>`;
           })
           .join("")}</tbody>

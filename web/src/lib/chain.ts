@@ -76,6 +76,8 @@ export interface Snapshot {
   rwa: ReserveView;
   poolRwaBalance: bigint;
   borrower: PositionView;
+  /** USDC debt Blend moved to the backstop after a liquidation left it uncovered (bad debt). */
+  backstopDebt: number;
 }
 
 export interface ReserveView {
@@ -107,7 +109,7 @@ function reserve(r: any): ReserveView {
 }
 
 export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
-  const [cfg, admin, risk, gcfg, rwaPrice, usdcPrice, terms, rU, rR, bal, pos] = await Promise.all([
+  const [cfg, admin, risk, gcfg, rwaPrice, usdcPrice, terms, rU, rR, bal, pos, bpos] = await Promise.all([
     read(M.pool, "get_config"),
     read<string>(M.pool, "get_admin"),
     read<Risk>(M.guard, "risk"),
@@ -119,6 +121,7 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     read(M.pool, "get_reserve", addr(M.rwa)),
     read<bigint>(M.rwa, "balance", addr(M.pool)),
     read(M.pool, "get_positions", addr(M.borrower)),
+    read(M.pool, "get_positions", addr(D.blend_backstop)),
   ]);
   const usdc = reserve(rU);
   const rwa = reserve(rR);
@@ -146,6 +149,8 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
     usdc,
     rwa,
     poolRwaBalance: bal,
+    backstopDebt:
+      Number((BigInt(bpos.liabilities?.[usdc.index] ?? bpos.liabilities?.get?.(usdc.index) ?? 0) * BigInt(rU.data.d_rate)) / S12) / S7,
     borrower: {
       collateralRwa,
       debtUsdc,

@@ -25,10 +25,10 @@ Regulated assets keep issuer powers because the law requires them. Their holders
 | **Invoices and trade finance** | Suppliers waiting to be paid | Disputed or fraudulent invoice clawed back | The shortfall is caught and the pool frozen |
 | **Real estate and private credit** | Investors in restricted notes | Transfer limited to approved investors | Defaulted collateral goes only to approved liquidators |
 
-**The DELI26 story** (every step is a real testnet transaction, listed under [Live runs](#testnet-deployment)):
+**The DELI26 story** (every step is a real testnet transaction, listed under [Testnet deployment](#testnet-deployment)):
 1. Corner Deli LLC issues 100,000 DELI26 at $1.00.
 2. A holder borrows 400 USDC against 1,000 DELI26.
-3. Say a court order makes the deli freeze the pool's DELI26. The guard freezes the pool within one ledger, and new loans are refused.
+3. Say a court order makes the deli freeze the pool's DELI26. The guard freezes the pool within seconds, and new loans are refused.
 4. When the freeze lifts, the pool reopens by itself.
 5. If a loan defaults (shown on the DEMO26 test bond), only an issuer-approved liquidator receives the collateral.
 
@@ -92,7 +92,7 @@ The **keeper** ([scripts/keeper.sh](scripts/keeper.sh)) runs at least daily:
 2. Republishes the issuer's NAV.
 3. Calls `sync`.
 
-The **watcher** ([watcher/watcher.mjs](watcher/watcher.mjs)) closes the gap between keeper runs. Every 5 seconds it reads each market's asset and oracle events. When an issuer freezes, claws back, mints into the pool or publishes a NAV, it calls that market's `sync` with a key that has no special role. Measured on testnet, the pool changes status one ledger (about 5 s) after the issuer acts.
+The **watcher** ([watcher/watcher.mjs](watcher/watcher.mjs)) closes the gap between keeper runs. Every 5 seconds it reads each market's asset and oracle events. When an issuer freezes, claws back, mints into the pool or publishes a NAV, it calls that market's `sync` with a key that has no special role. Measured on testnet over 4 status changes, the pool switches 5–10 s (one to two ledgers) after the issuer acts. Separately, every 60 s it re-checks each guard and syncs if the status has drifted, which covers changes with no event, such as a NAV going stale.
 
 ## Blend
 
@@ -119,7 +119,7 @@ Shared IDs are in [deployments/testnet.json](deployments/testnet.json), per-mark
 
 Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/contract/CAUPBIBOXENC2GJSTETSMBODZEGL6OGE2IURKVT7LXPTUT7SVUM6OEFV), pool factory [`CAJAQARY…`](https://stellar.expert/explorer/testnet/contract/CAJAQARY7V6UP5HTNLVPHHGJH3ZFPASSXJQWZF772GPQLJFETBLLLMDB), Reflector [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63).
 
-### Live run 1: issuer powers on DELI26
+### Issuer-powers run on DELI26 (2026-12-21, 09:57–09:59 UTC)
 
 `scripts/demo.sh DELI26`, full output in [deployments/runs/demo-run.txt](deployments/runs/demo-run.txt). The watcher was running, so each status change was made by whichever `sync` landed first: the script's own call or the watcher's.
 
@@ -137,7 +137,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 | Issuer restores 100 DELI26 to the pool | [`b60f1f0a…`](https://stellar.expert/explorer/testnet/tx/b60f1f0acf2d9aced13c72108bf78137feaa6a90323f38428c6b76fa0e3d74b1) |
 | `sync`: shortfall cleared, status 4 → 0 | [`d8e69f2d…`](https://stellar.expert/explorer/testnet/tx/d8e69f2dbd82355f42856d4d1438d17cc1b6b40e621b083720b40c07bbd4fa74) |
 
-### Live run 2: the watcher, with no manual sync
+### Watcher run, no manual sync (2026-12-21, 09:53–09:54 UTC)
 
 `issuer.sh DELI26 freeze --no-sync`, then `unfreeze --no-sync`. Nobody called `sync`; the watcher did, one ledger later. Every reaction is logged in [deployments/runs/watcher-log.jsonl](deployments/runs/watcher-log.jsonl).
 
@@ -146,7 +146,7 @@ Shared: Blend backstop [`CAUPBIBO…`](https://stellar.expert/explorer/testnet/c
 | Freeze [`26f307a4…`](https://stellar.expert/explorer/testnet/tx/26f307a437d1ea2d110aadb58fd3a0dcca691d885dc57b5c7ab9f83e63b8d834) | [`34913af3…`](https://stellar.expert/explorer/testnet/tx/34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484) | 0 → 4 | 5 s (1 ledger) |
 | Unfreeze [`af5863fa…`](https://stellar.expert/explorer/testnet/tx/af5863fa3c058bdc585f6f19c64525dc30b00556fc6c32b6ff3c897219b5feea) | [`b332720e…`](https://stellar.expert/explorer/testnet/tx/b332720e84047f1177b420f3d6493ff6df92f358552fd7ef6c8b233fdeb5962c) | 4 → 0 | 5 s (1 ledger) |
 
-### Live run 3: liquidation on DEMO26
+### Liquidation run on DEMO26 (2026-12-21, 09:55–10:12 UTC)
 
 `scripts/liquidation_demo.sh`, full output in [deployments/runs/liquidation-run.txt](deployments/runs/liquidation-run.txt).
 
@@ -169,8 +169,8 @@ Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://develo
 cargo test                          # guard tests run against Blend's real v2 wasm
 bash scripts/deploy.sh              # Blend instance + every market in scripts/markets/; writes deployments/
 bash scripts/watcher.sh             # real-time watcher: syncs a guard seconds after an issuer action
-bash scripts/demo.sh DELI26         # live run 1
-bash scripts/liquidation_demo.sh    # live run 3 (DEMO26, ~20 min)
+bash scripts/demo.sh DELI26         # issuer-powers run
+bash scripts/liquidation_demo.sh    # liquidation run (DEMO26, ~20 min)
 ```
 
 Operations, once `deploy.sh` has run:

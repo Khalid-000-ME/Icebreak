@@ -9,8 +9,11 @@ const reactions = watcherLog
   .split("\n")
   .filter(Boolean)
   .map((l) => JSON.parse(l) as { market: string; trigger: string; trigger_tx: string; sync_tx: string; status_before: number; status_after: number; latency_s: number })
-  .filter((r) => r.status_before !== r.status_after);
+  .filter((r) => typeof r.latency_s === "number" && r.status_before !== r.status_after);
 const fastest = reactions.length ? Math.min(...reactions.map((r) => r.latency_s)) : null;
+const slowest = reactions.length ? Math.max(...reactions.map((r) => r.latency_s)) : null;
+/** The watcher's measured reaction range, e.g. "5–10 s" (one to two ledgers). */
+const range = fastest === null ? null : fastest === slowest ? `${fastest} s` : `${fastest}–${slowest} s`;
 const tx = (h: string, t = `${h.slice(0, 8)}…`) => `<a class="mono" href="${EXPLORER}/tx/${h}" target="_blank" rel="noopener">${t} ↗</a>`;
 
 const ICON = {
@@ -113,7 +116,7 @@ page.innerHTML = `
       <div><div class="n">01</div><h4>Issuer acts</h4><p>Freezes, claws back, mints or publishes a NAV, using Stellar's own issuer powers.</p><span class="t">set_authorized · clawback</span></div>
       <div><div class="n">02</div><h4>Watcher sees it</h4><p>Reads every market's events every 5 seconds. Its key has no special role.</p><span class="t">getEvents · 5 s</span></div>
       <div><div class="n">03</div><h4>Guard syncs</h4><p>Reads the asset, the pool's balance and the NAV on-chain, then scores the risk.</p><span class="t"><code>guard.sync()</code></span></div>
-      <div><div class="n">04</div><h4>Pool switches</h4><p>As the Blend pool's admin, the guard sets it to active, on ice or frozen.</p><span class="t">${fastest !== null ? `measured: ${fastest} s` : "set_status"}</span></div>
+      <div><div class="n">04</div><h4>Pool switches</h4><p>As the Blend pool's admin, the guard sets it to active, on ice or frozen.</p><span class="t">${fastest !== null ? `measured: ${range}` : "set_status"}</span></div>
     </div>
   </div></section>
 
@@ -198,10 +201,10 @@ setInterval(() => {
 
 // ---------- proof carousel: real transactions from the live runs ----------
 const proofs = [
-  { q: "Pool frozen five seconds after the issuer froze it. Nobody called sync.", who: "Watcher", sub: "Live run 2 · DELI26", kr: fastest !== null ? `${fastest} s reaction` : "1 ledger", tx: reactions[0]?.sync_tx ?? "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484" },
-  { q: "The pool froze the moment the issuer froze its tokens. A borrow inside the limit was refused.", who: "Blend pool", sub: "Live run 1 · DELI26", kr: "Error #1206", tx: "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952" },
-  { q: "100 DELI26 clawed out of the pool. The guard saw the gap and froze lending.", who: "Guard", sub: "Live run 1 · DELI26", kr: "100 DELI26 short", tx: "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649" },
-  { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Live run 3 · DEMO26 test bond", kr: "200 DEMO26 seized", tx: "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965" },
+  { q: "Pool frozen five seconds after the issuer froze it. Nobody called sync.", who: "Watcher", sub: "Watcher run · DELI26", kr: fastest !== null ? `${fastest} s reaction` : "1 ledger", tx: reactions[0]?.sync_tx ?? "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484" },
+  { q: "The pool froze the moment the issuer froze its tokens. A borrow inside the limit was refused.", who: "Blend pool", sub: "Issuer-powers run · DELI26", kr: "Error #1206", tx: "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952" },
+  { q: "100 DELI26 clawed out of the pool. The guard saw the gap and froze lending.", who: "Guard", sub: "Issuer-powers run · DELI26", kr: "100 DELI26 short", tx: "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649" },
+  { q: "An unapproved account was refused. The issuer-approved liquidator took all 200 DEMO26.", who: "Liquidation", sub: "Liquidation run · DEMO26 test bond", kr: "200 DEMO26 seized", tx: "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965" },
 ];
 let pi = 0;
 const dots = document.getElementById("dots")!;
@@ -245,8 +248,9 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
     ticks.push([`${s.risk.score}`, "risk score", c]);
     ticks.push([`${usd(s.usdc.supplied, 0)}`, "USDC supplied", c]);
   });
-  if (fastest !== null) ticks.push([`${fastest} s`, "watcher reaction", "measured"]);
-  ticks.push(["200", "tokens liquidated", "DEMO26"], ["0", "mocks or simulations", "everything"]);
+  snaps.forEach((s, i) => ticks.push([`${usd(s.usdc.borrowed, 2)}`, "USDC borrowed", MARKETS[i].code]));
+  if (range !== null) ticks.push([range, "watcher reaction", `${reactions.length} measured`]);
+  ticks.push(["200", "DEMO26 liquidated", "issuer-approved buyer"]);
   if (snaps[0]?.usdcPrice) ticks.push([`$${usd(Number(snaps[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "Reflector"]);
   const t = ticks.map(([v, l, s]) => `<div class="tick"><span class="v">${v}</span><span class="l">${l}<small>${s}</small></span></div>`).join("");
   document.getElementById("ticker")!.innerHTML = t + t;
@@ -255,7 +259,7 @@ setInterval(() => showProof((pi + 1) % proofs.length), 6000);
   document.getElementById("bigstats")!.innerHTML = `
     <div><div class="v">${MARKETS.length}</div><div class="l">Markets guarded</div></div>
     <div><div class="v">${active}/${snaps.length}</div><div class="l">Pools active now</div></div>
-    <div><div class="v">${fastest !== null ? `${fastest}s` : "–"}</div><div class="l">Fastest reaction</div></div>`;
+    <div><div class="v">${range ?? "–"}</div><div class="l">Watcher reaction (${reactions.length} measured)</div></div>`;
 
   const dot = (st: number) => (st <= 1 ? "ok" : st <= 3 ? "warn" : "bad");
   const rows: string[] = [];

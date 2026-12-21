@@ -106,10 +106,10 @@ async function marketChecks(m: Market): Promise<Check[]> {
 
 /** Headline transactions from the README's live runs. Horizon keeps full history. */
 export const PROOF_TXS: [string, string][] = [
-  ["Issuer freeze, then the guard froze the pool (live run 1)", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
-  ["Watcher froze the pool 5 s after the issuer, no manual sync (live run 2)", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
-  ["Clawback detected as a shortfall, pool frozen (live run 1)", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],
-  ["Issuer-approved liquidator filled the DEMO26 auction (live run 3)", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
+  ["Watcher froze the DELI26 pool 5 s after the issuer's freeze, with no manual sync (watcher run)", "34913af38bc461a3b86ad966c22ea966985c5f48040787b9385cb77c7c64c484"],
+  ["Issuer froze DELI26 and the guard froze the pool, so new borrowing was refused (issuer-powers run)", "af37969e682e2b5ad3c15be294d9b4f6a1f522917655526981870c93bd0e4952"],
+  ["Clawback detected as a shortfall and the pool frozen (issuer-powers run)", "09d7c1379abab3638fc1e1ecafff014065ad54893f370a7e80b9d5816375f649"],
+  ["Issuer-approved liquidator filled the DEMO26 auction (liquidation run)", "d8604478e5fadf864b9e158033f809963afc6113a2e6f9aa1d679be0ae23f965"],
 ];
 
 async function txCheck([claim, hash]: [string, string]): Promise<Check> {

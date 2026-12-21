@@ -85,9 +85,14 @@ function render(s: Snapshot) {
           <dt>Borrow limit</dt><dd>$${usd(s.borrower.borrowLimit)} (${num(s.rwa.cFactor * 100)}% of value)</dd>
           <dt>Debt</dt><dd>${usd(s.borrower.debtUsdc)} USDC</dd>
           <dt>Health factor</dt><dd><span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>
-            <span class="muted small">below 1.000 the loan can be liquidated</span></dd>
+            <div class="muted small" style="margin-top:6px">Below 1.000 the loan can be liquidated.</div></dd>
           <dt>Borrower</dt><dd>${link("account", M.borrower)}</dd>
+          ${s.backstopDebt > 0 ? `<dt>Bad debt</dt><dd>${usd(s.backstopDebt)} USDC, now owed by the Blend backstop
+            <div class="muted small" style="margin-top:6px">A liquidation left this debt uncovered by collateral, so Blend moved it to the
+            backstop, whose deposit absorbs the loss instead of lenders.</div></dd>` : ""}
         </dl>
+        ${s.borrower.debtUsdc === 0 && s.borrower.collateralRwa === 0 ? `<p class="small muted" style="margin-top:16px">No open loan.
+          ${s.backstopDebt > 0 ? `This borrower's loan was liquidated: see the <a href="./activity.html">activity feed</a>.` : `The borrower hasn't borrowed yet.`}</p>` : ""}
         <div style="margin-top:16px">
           <div class="small muted" style="margin-bottom:6px">Limit used: ${num(
             (s.borrower.debtUsdc / Math.max(s.borrower.borrowLimit, 1e-9)) * 100,

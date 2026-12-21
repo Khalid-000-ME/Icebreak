@@ -3,6 +3,8 @@
 // Stellar Asset Contract (set_authorized, clawback, mint touching the pool) and
 // NAV oracle (nav_published). On a match it calls that market's guard.sync,
 // which anyone may call: the watcher key has no special role.
+// Every 60 s it also dry-runs each guard's sync and sends it if the status would
+// change, which catches changes with no event (a NAV going stale).
 // Each reaction is appended to deployments/runs/watcher-log.jsonl.
 //   WATCHER_SECRET=S... node watcher.mjs      (scripts/watcher.sh sets it)
 import { readFileSync, readdirSync, appendFileSync } from "node:fs";
@@ -39,7 +41,19 @@ async function sync(m) {
   return { hash: sent.hash, ledger: res.ledger, closedAt: Number(res.createdAt), out };
 }
 
+/** Dry-run guard.sync: what the pool status would become right now, without sending anything. */
+async function wouldChange(m) {
+  const acct = await server.getAccount(me.publicKey());
+  const tx = new TransactionBuilder(acct, { fee: "100", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(m.guard).call("sync")).setTimeout(30).build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`simulate sync ${m.code}: ${sim.error}`);
+  const out = scValToNative(sim.result.retval);
+  return out.status_before !== out.status_after;
+}
+
 let cursor;
+let round = 0;
 let start = (await server.getLatestLedger()).sequence;
 log(`watching ${markets.map((m) => m.code).join(", ")} from ledger ${start} as ${me.publicKey()}`);
 for (;;) {
@@ -70,5 +84,22 @@ for (;;) {
   } catch (e) {
     log("error:", e?.message ?? e);
   }
+  // Every 60 s: catch changes that emit no event, such as a NAV crossing its 24 h limit.
+  if (++round % 12 === 0)
+    for (const m of markets) {
+      try {
+        if (await wouldChange(m)) {
+          log(`${m.code}: status drift found (no event), syncing`);
+          const s = await sync(m);
+          appendFileSync(new URL("runs/watcher-log.jsonl", ROOT), JSON.stringify({
+            market: m.code, trigger: "drift", sync_tx: s.hash, sync_ledger: s.ledger,
+            status_before: s.out.status_before, status_after: s.out.status_after,
+          }) + "\n");
+          log(`${m.code}: pool status ${s.out.status_before} -> ${s.out.status_after} (drift)`);
+        }
+      } catch (e) {
+        log("drift check error:", e?.message ?? e);
+      }
+    }
   await new Promise((r) => setTimeout(r, 5000));
 }

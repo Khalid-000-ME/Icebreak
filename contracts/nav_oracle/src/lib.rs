@@ -13,7 +13,7 @@
 //! Every price is USD-based, with `DECIMALS` decimals.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
     Address, Env, String, Symbol, Vec,
 };
 
@@ -67,6 +67,15 @@ enum Key {
     Nav(Address),
     Terms(Address),
     Assets,
+}
+
+/// The issuer published a NAV.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NavPublished {
+    #[topic]
+    pub asset: Address,
+    pub nav: i128,
 }
 
 #[contracterror]
@@ -152,7 +161,7 @@ impl NavOracle {
         let pd = PriceData { price: nav, timestamp: e.ledger().timestamp() };
         persist(&e, &Key::Nav(asset.clone()), &pd);
         bump(&e);
-        e.events().publish((Symbol::new(&e, "nav"), asset), nav);
+        NavPublished { asset, nav }.publish(&e);
     }
 
     pub fn set_terms(e: Env, asset: Address, terms: BondTerms) {

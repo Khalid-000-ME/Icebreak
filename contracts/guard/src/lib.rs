@@ -25,8 +25,8 @@
 //! cannot read, so the keeper attests them from Horizon with `attest_issuer`.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error,
-    symbol_short, token, vec, Address, Env, Symbol,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
+    panic_with_error, token, vec, Address, Env, Symbol,
 };
 
 mod blend {
@@ -119,6 +119,44 @@ enum Key {
     Liquidity,
     /// Status the guard itself set (so it only lifts its own restrictions).
     GuardStatus,
+}
+
+// ---------- events ----------
+
+/// The guard moved the pool's Blend status.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StatusChanged {
+    pub before: u32,
+    pub after: u32,
+    pub score: u32,
+}
+
+/// The keeper attested the issuer account's flags.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IssuerAttested {
+    pub auth_required: bool,
+    pub auth_revocable: bool,
+    pub clawback_enabled: bool,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LiquidationStarted {
+    #[topic]
+    pub user: Address,
+    pub block: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LiquidationFilled {
+    #[topic]
+    pub liquidator: Address,
+    #[topic]
+    pub user: Address,
+    pub seized: i128,
 }
 
 #[contracterror]
@@ -234,7 +272,7 @@ impl Guard {
             attested_at: e.ledger().timestamp(),
         };
         e.storage().instance().set(&Key::Flags, &f);
-        e.events().publish((symbol_short!("issuer"),), f);
+        IssuerAttested { auth_required, auth_revocable, clawback_enabled }.publish(&e);
     }
 
     /// 0-100 depth of exit liquidity for the RWA, set by the operator.
@@ -283,8 +321,7 @@ impl Guard {
         }
         let after = pool.get_config().status;
         if after != before {
-            e.events()
-                .publish((symbol_short!("status"),), (before, after, risk.score));
+            StatusChanged { before, after, score: risk.score }.publish(&e);
         }
         SyncReport { risk, status_before: before, status_after: after }
     }
@@ -310,7 +347,7 @@ impl Guard {
             &vec![&e, c.rwa.clone()],
             &percent,
         );
-        e.events().publish((symbol_short!("liq_start"), user), a.block);
+        LiquidationStarted { user, block: a.block }.publish(&e);
         a.block
     }
 
@@ -351,8 +388,7 @@ impl Guard {
             ],
         );
         let seized = rwa.balance(&liquidator) - before;
-        e.events()
-            .publish((symbol_short!("liq_fill"), liquidator, user), seized);
+        LiquidationFilled { liquidator, user, seized }.publish(&e);
         seized
     }
 

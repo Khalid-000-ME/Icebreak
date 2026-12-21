@@ -4,7 +4,8 @@
 use super::*;
 use nav_oracle::{NavOracle, NavOracleClient, Source};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger, LedgerInfo},
+    testutils::{Address as _, Events as _, Ledger, LedgerInfo},
+    Event as _,
     token::{StellarAssetClient, TokenClient},
     vec, Address, BytesN, Env, String,
 };
@@ -25,8 +26,21 @@ mod comet {
 const S7: i128 = 10_000_000;
 const DAY: u64 = 86_400;
 
+/// Shared Blend protocol instance (one backstop, factory and oracle).
+struct Infra<'a> {
+    op: Address,
+    factory: Address,
+    backstop: Address,
+    lp: Address,
+    blnd: StellarAssetClient<'a>,
+    usdc: StellarAssetClient<'a>,
+    oracle: NavOracleClient<'a>,
+}
+
+/// One guarded market: a regulated RWA, its Blend pool and its guard.
 struct Fx<'a> {
     e: Env,
+    infra: Infra<'a>,
     pool: PoolClient<'a>,
     guard: GuardClient<'a>,
     oracle: NavOracleClient<'a>,
@@ -71,16 +85,11 @@ fn setup<'a>() -> Fx<'a> {
     });
     let op = Address::generate(&e);
 
-    // Tokens: BLND, USDC and the regulated RWA (auth required + revocable + clawback).
+    // Tokens: BLND and USDC (each market adds its own regulated RWA).
     let blnd = e.register_stellar_asset_contract_v2(op.clone());
     let usdc = e.register_stellar_asset_contract_v2(op.clone());
-    let rwa = e.register_stellar_asset_contract_v2(op.clone());
-    rwa.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RequiredFlag);
-    rwa.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
-    rwa.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::ClawbackEnabledFlag);
     let blnd_a = StellarAssetClient::new(&e, &blnd.address());
     let usdc_a = StellarAssetClient::new(&e, &usdc.address());
-    let rwa_a = StellarAssetClient::new(&e, &rwa.address());
 
     // Comet BLND:USDC 80/20 LP, the backstop token.
     let lp = e.register(comet::WASM, ());
@@ -112,45 +121,75 @@ fn setup<'a>() -> Fx<'a> {
         (factory::PoolInitMeta { backstop: backstop_id.clone(), blnd_id: blnd.address(), pool_hash },),
     );
 
-    // Price feed: in tests USDC uses a NAV source too (on testnet it's Reflector).
     let oracle_id = e.register(NavOracle, (op.clone(), op.clone()));
     let oracle = NavOracleClient::new(&e, &oracle_id);
     oracle.set_source(&usdc.address(), &Source::Nav);
-    oracle.set_source(&rwa.address(), &Source::Nav);
     oracle.publish_nav(&usdc.address(), &S7);
-    oracle.publish_nav(&rwa.address(), &S7);
 
-    // Blend pool: USDC reserve and the RWA at the issuer's 50% collateral factor.
-    let pool_id = factory::Client::new(&e, &factory_id).deploy(
+    let infra = Infra {
+        op,
+        factory: factory_id,
+        backstop: backstop_id,
+        lp,
+        blnd: blnd_a,
+        usdc: usdc_a,
+        oracle,
+    };
+    market(e, infra, "DELI26", 7)
+}
+
+/// Deploy a guarded market on the shared Blend instance: a regulated RWA
+/// (auth required + revocable + clawback), a pool with the RWA at a 50%
+/// collateral factor, a funded backstop, a lender, a borrower (1,000 RWA,
+/// 400 USDC borrowed) and an issuer-authorized liquidator.
+fn market<'a>(e: Env, infra: Infra<'a>, name: &str, salt: u8) -> Fx<'a> {
+    let op = infra.op.clone();
+    let usdc = infra.usdc.address.clone();
+    let rwa_sac = e.register_stellar_asset_contract_v2(op.clone());
+    rwa_sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RequiredFlag);
+    rwa_sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+    rwa_sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::ClawbackEnabledFlag);
+    let rwa = rwa_sac.address();
+    let rwa_a = StellarAssetClient::new(&e, &rwa);
+
+    // In tests USDC is priced by the NAV source too (on testnet it's Reflector).
+    let oracle = NavOracleClient::new(&e, &infra.oracle.address);
+    oracle.set_source(&rwa, &Source::Nav);
+    oracle.publish_nav(&rwa, &S7);
+
+    let pool_id = factory::Client::new(&e, &infra.factory).deploy(
         &op,
-        &String::from_str(&e, "DELI26"),
-        &BytesN::from_array(&e, &[7; 32]),
-        &oracle_id,
+        &String::from_str(&e, name),
+        &BytesN::from_array(&e, &[salt; 32]),
+        &oracle.address,
         &1_000_000,
         &4,
         &0,
     );
     let pool = PoolClient::new(&e, &pool_id);
-    pool.queue_set_reserve(&usdc.address(), &reserve_cfg(0, 9_500_000, 9_500_000));
-    pool.set_reserve(&usdc.address());
-    pool.queue_set_reserve(&rwa.address(), &reserve_cfg(1, 5_000_000, 5_000_000));
-    pool.set_reserve(&rwa.address());
+    pool.queue_set_reserve(&usdc, &reserve_cfg(0, 9_500_000, 9_500_000));
+    pool.set_reserve(&usdc);
+    pool.queue_set_reserve(&rwa, &reserve_cfg(1, 5_000_000, 5_000_000));
+    pool.set_reserve(&rwa);
 
-    // Fund the backstop with all LP shares and open the pool.
-    let shares = TokenClient::new(&e, &lp).balance(&op);
-    backstop::Client::new(&e, &backstop_id).deposit(&op, &pool_id, &shares);
+    // Fresh backstop LP for this pool: join the comet with new BLND + USDC.
+    let lp = comet::Client::new(&e, &infra.lp);
+    infra.blnd.mint(&op, &(2_000_000 * S7));
+    infra.usdc.mint(&op, &(500 * S7));
+    lp.join_pool(&(100 * S7), &vec![&e, 2_000_000 * S7, 500 * S7], &op);
+    let shares = TokenClient::new(&e, &infra.lp).balance(&op);
+    backstop::Client::new(&e, &infra.backstop).deposit(&op, &pool_id, &shares);
     pool.set_status(&0);
 
-    // Hand pool admin to the guard.
     let guard_id = e.register(
         Guard,
         (
             op.clone(),
             Config {
                 pool: pool_id.clone(),
-                rwa: rwa.address(),
-                debt_asset: usdc.address(),
-                oracle: oracle_id.clone(),
+                rwa: rwa.clone(),
+                debt_asset: usdc.clone(),
+                oracle: oracle.address.clone(),
                 max_nav_age: DAY,
                 shortfall_tolerance: 10,
             },
@@ -162,10 +201,9 @@ fn setup<'a>() -> Fx<'a> {
     guard.attest_issuer(&true, &true, &true);
     guard.set_liquidity_score(&60);
 
-    // Lender supplies USDC; borrower posts 1,000 RWA and borrows 400 USDC.
     let lender = Address::generate(&e);
-    usdc_a.mint(&lender, &(10_000 * S7));
-    pool.submit(&lender, &lender, &lender, &vec![&e, Request { request_type: 0, address: usdc.address(), amount: 10_000 * S7 }]);
+    infra.usdc.mint(&lender, &(10_000 * S7));
+    pool.submit(&lender, &lender, &lender, &vec![&e, Request { request_type: 0, address: usdc.clone(), amount: 10_000 * S7 }]);
 
     let borrower = Address::generate(&e);
     let liquidator = Address::generate(&e);
@@ -179,22 +217,23 @@ fn setup<'a>() -> Fx<'a> {
         &borrower,
         &vec![
             &e,
-            Request { request_type: 2, address: rwa.address(), amount: 1_000 * S7 },
-            Request { request_type: 4, address: usdc.address(), amount: 400 * S7 },
+            Request { request_type: 2, address: rwa.clone(), amount: 1_000 * S7 },
+            Request { request_type: 4, address: usdc.clone(), amount: 400 * S7 },
         ],
     );
-    usdc_a.mint(&liquidator, &(1_000 * S7));
+    infra.usdc.mint(&liquidator, &(1_000 * S7));
 
     Fx {
-        rwa_t: TokenClient::new(&e, &rwa.address()),
+        rwa_t: TokenClient::new(&e, &rwa),
+        usdc: StellarAssetClient::new(&e, &usdc),
         e,
         pool,
         guard,
         oracle,
         rwa: rwa_a,
-        usdc: usdc_a,
         borrower,
         liquidator,
+        infra,
     }
 }
 
@@ -299,4 +338,44 @@ fn guard_can_hand_pool_admin_back() {
     f.guard.propose_pool_admin(&next);
     f.pool.accept_admin();
     assert_eq!(f.pool.get_admin(), next);
+}
+
+#[test]
+fn two_markets_on_one_blend_instance_are_guarded_independently() {
+    let a = setup();
+    // Second market (DEMO26) on the same backstop, factory and oracle.
+    let infra = Infra {
+        op: a.infra.op.clone(),
+        factory: a.infra.factory.clone(),
+        backstop: a.infra.backstop.clone(),
+        lp: a.infra.lp.clone(),
+        blnd: StellarAssetClient::new(&a.e, &a.infra.blnd.address),
+        usdc: StellarAssetClient::new(&a.e, &a.infra.usdc.address),
+        oracle: NavOracleClient::new(&a.e, &a.infra.oracle.address),
+    };
+    let b = market(a.e.clone(), infra, "DEMO26", 9);
+    assert_ne!(a.pool.address, b.pool.address);
+
+    // Freezing DEMO26 freezes only DEMO26's pool.
+    b.rwa.set_authorized(&b.pool.address, &false);
+    assert_eq!(b.guard.sync().status_after, STATUS_ADMIN_FROZEN);
+    assert_eq!(a.guard.sync().status_after, STATUS_ADMIN_ACTIVE);
+
+    // A NAV drop on DEMO26 makes only DEMO26's borrower liquidatable.
+    b.rwa.set_authorized(&b.pool.address, &true);
+    b.guard.sync();
+    b.oracle.publish_nav(&b.rwa.address, &(S7 / 2));
+    b.guard.start_liquidation(&b.borrower, &100);
+    assert!(a.guard.try_start_liquidation(&a.borrower, &100).is_err());
+}
+
+#[test]
+fn status_changes_emit_an_event() {
+    let f = setup();
+    f.rwa.set_authorized(&f.pool.address, &false);
+    f.guard.sync();
+    let evs = f.e.events().all().filter_by_contract(&f.guard.address);
+    let want = StatusChanged { before: 0, after: STATUS_ADMIN_FROZEN, score: 100 }
+        .to_xdr(&f.e, &f.guard.address);
+    assert!(evs.events().contains(&want));
 }

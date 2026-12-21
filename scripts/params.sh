@@ -1,20 +1,9 @@
-# Real-world asset parameters (from the issuer) and network constants.
+# Network constants and shared settings. Per-asset parameters: scripts/markets/<CODE>.sh
 
-# --- The asset: Corner Deli LLC revenue bond ---
-ASSET_CODE=DELI26
-ASSET_NAME="Corner Deli LLC revenue bond"
-NAV=10000000                 # NAV per token in USD, 7 decimals (1.00)
-COUPON_BPS=760               # 7.6% a year
-MATURITY=$(date -u -d "2027-06-30" +%s 2>/dev/null || echo 1814313600)   # 2027-06-30 UTC
-SUPPLY=100000                # tokens issued
-MAX_LTV_BPS=5000             # 50% collateral factor
-
-# --- Guard settings ---
+# --- Guard settings (all markets) ---
 MAX_NAV_AGE=86400            # NAV must be republished daily (Blend rejects prices older than 24h)
-LIQUIDITY_SCORE=0            # no secondary market exists for DELI26 yet
 
 # --- Market seed ---
-LENDER_USDC=900              # USDC the lender supplies to the pool
 BACKSTOP_BLND=1000000        # BLND in our backstop LP
 BACKSTOP_USDC=50             # USDC in our backstop LP
 

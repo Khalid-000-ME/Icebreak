@@ -114,8 +114,8 @@ dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 
 dl.kv dt { color: var(--ink-3); }
 dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
 
-.bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.bar > span { display: block; height: 100%; background: var(--ink); transition: width 0.6s; }
+.bar:not(header .bar) { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar:not(header .bar) > span { display: block; height: 100%; background: var(--ink); transition: width 0.6s; }
 
 .section { margin-top: 40px; }
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px; font-weight: 500; font-size: 14px; border: 1px solid var(--ink); transition: transform 0.15s, background 0.15s; }

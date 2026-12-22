@@ -36,6 +36,8 @@ const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 const KNOWN: Record<string, string> = { [M.borrower]: "demo borrower", [M.lender]: "demo lender", [D.liquidator]: "approved liquidator", [D.operator]: "operator" };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** A balance exactly as held (up to 7 decimals), so "use that amount" always works. */
+const exact = (n: number) => n.toFixed(7).replace(/0+$/, "").replace(/\.$/, "");
 const fmt = (n: number, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // ---------- the user's position, in plain numbers ----------
@@ -169,26 +171,28 @@ function connected(): string {
   const approval = !rwa.trusted
     ? `Needed to borrow. <button class="btn ghost sm" data-act="trust">Request approval</button>`
     : !rwa.authorized
-      ? `⏳ Waiting for ${esc(issuerName)}'s issuer. Your request is on-chain; once they approve, ${M.code} can move to and from your account.`
+      ? `⏳ Waiting for the ${M.code} issuer to approve. Your request is on-chain; once they approve, ${M.code} can move to and from your account.`
       : `Approved. You hold ${fmt(rwa.balance)} ${M.code}.`;
 
   const steps = `
   <div class="card section"><h2>Getting started</h2><ol class="checks">
-    ${check(a.exists, "Testnet account", a.exists ? `${fmt(a.xlm)} test XLM` : `<button class="btn ghost sm" data-act="fund">Fund with Friendbot (10,000 test XLM)</button>`)}
-    ${check(a.usdc.balance > 0, "Test USDC", `${fmt(a.usdc.balance)} USDC in your wallet. Swap test XLM on the Stellar DEX:
+    ${check(a.exists, "Step 1 · Testnet account", a.exists ? `${fmt(a.xlm)} test XLM` : `<button class="btn ghost sm" data-act="fund">Fund with Friendbot (10,000 test XLM)</button>`)}
+    ${check(a.usdc.balance > 0, "Step 2 · Test USDC", `${exact(a.usdc.balance)} USDC in your wallet. Swap test XLM on the Stellar DEX
+      (it holds little test USDC, so 1,000 XLM buys only about 2 USDC; that is enough to try lending):
       <span class="acct-row"><input id="xlm" type="number" min="1" step="100" placeholder="XLM" value="1000"> XLM
       <span id="quote" class="muted">${S.quote ? `≈ ${fmt(S.quote.usdc, 4)} USDC` : ""}</span>
       <button class="btn ghost sm" data-act="buy" ${a.exists ? "" : "disabled"}>Swap for USDC</button></span>`)}
-    ${check(rwa.authorized, `Approved to hold ${M.code}`, approval)}
+    ${check(rwa.authorized, `Step 3 · Approved to hold ${M.code}`, approval)}
   </ol></div>`;
 
   const lend = `
   <div class="card"><h2>Lend USDC</h2>
-    <dl class="kv"><dt>In your wallet</dt><dd>${fmt(a.usdc.balance)} USDC</dd>
+    <dl class="kv"><dt>In your wallet</dt><dd>${exact(a.usdc.balance)} USDC</dd>
       <dt>Lent to the pool</dt><dd><b>${fmt(v.lent, 4)} USDC</b></dd>
       <dt>Supply rate</dt><dd>${pct(s.usdc.supplyApr)} a year now${v.lent > 0 ? ` <span class="muted small">≈ ${fmt(v.lent * s.usdc.supplyApr)} USDC a year on your ${fmt(v.lent)}</span>` : ""}</dd>
       <dt>Pool cash</dt><dd>${fmt(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC <span class="muted small">free to withdraw now; the rest is lent out</span></dd></dl>
-    <div class="acct-row"><input id="lendAmt" data-preview="supply" type="number" min="0" step="1" placeholder="USDC">
+    <div class="acct-row"><input id="lendAmt" data-preview="supply" type="number" min="0" step="any" placeholder="USDC">
+      <button class="btn ghost sm" data-act="maxLend" ${a.usdc.balance > 0 ? "" : "disabled"}>Max</button>
       <button class="btn primary sm" data-act="supply">Lend</button>
       <button class="btn ghost sm" data-act="withdraw">Withdraw</button>
       <button class="btn ghost sm" data-act="withdrawAll" ${v.lent > 0 ? "" : "disabled"}>Withdraw all</button></div>
@@ -215,7 +219,9 @@ function connected(): string {
           <button class="btn ghost sm" data-act="repay">Repay</button>
           <button class="btn ghost sm" data-act="repayAll" ${v.debt > 0 ? "" : "disabled"}>Repay all</button></div>
         <p class="preview small" id="pv-borAmt"></p>`
-      : `<p class="muted">Borrowing needs ${M.code}, and only accounts the issuer approved can hold it. Use <b>Request approval</b> above.</p>`}
+      : rwa.trusted
+        ? `<p class="muted">Your approval request is waiting for the ${M.code} issuer (Getting started, step 3). Once they approve, you can post ${M.code} and borrow here.</p>`
+        : `<p class="muted">Borrowing needs ${M.code}, and only accounts the issuer approved can hold it. Use <b>Request approval</b> in Getting started, step 3.</p>`}
   </div>`;
 
   const h = history().filter((x) => x.market === M.code);
@@ -234,7 +240,7 @@ function issuerDesk(): string {
   <details class="card section" id="desk" ${S.deskOpen ? "open" : ""}><summary><span class="chev">▸</span> <b>Issuer desk</b> <span class="muted small">· ${S.pending.length} waiting for approval</span></summary>
     <p class="small">A regulated bond can only sit in approved accounts. A request is a trustline that the issuer hasn't authorized yet,
     read live from Horizon. The issuer approves with their own key, which never touches this site:</p>
-    ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code>bash scripts/issuer.sh ${M.code} approve ${a} 100</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
+    ${S.pending.length ? `<table><tbody>${S.pending.map((a) => `<tr><td>${link("account", a, short(a))}</td><td><code class="cmd">bash scripts/issuer.sh ${M.code} approve ${a} 100</code></td></tr>`).join("")}</tbody></table>` : `<p class="muted small">No pending requests.</p>`}
     <p class="small muted">The optional last number is the bond allocation the issuer sends after approval, in whole tokens (100 = 100 ${M.code}).</p>
     <h3 style="margin-top:18px">Holders</h3>
     <p class="small">Every account that can hold ${M.code}, read from Horizon. The issuer can freeze any of them, or claw tokens back, and RWA Guard reacts if it touches the pool's own ${M.code}.</p>
@@ -250,9 +256,16 @@ function holdersTable(): string {
       (h) => `<tr><td data-l="Account"><span class="nowrap">${link("account", h.id, short(h.id))}</span>${KNOWN[h.id] ? ` <span class="muted small">${KNOWN[h.id]}</span>` : ""}</td>
       <td class="num" data-l="${M.code}">${fmt(h.balance)}</td>
       <td data-l="State">${h.authorized ? `<span class="pill ok">approved</span>` : `<span class="pill bad">frozen</span>`}</td>
-      <td data-l="Command"><code class="small">bash scripts/issuer.sh ${M.code} ${h.authorized ? "freeze-holder" : "unfreeze-holder"} ${h.id}</code></td></tr>`,
+      <td data-l="Command"><code class="small cmd">bash scripts/issuer.sh ${M.code} ${h.authorized ? "freeze-holder" : "unfreeze-holder"} ${h.id}</code></td></tr>`,
     )
     .join("")}</tbody></table>`;
+}
+
+/** The network fee, with a warning when it is high (the first position in a pool pays storage rent). */
+function feeText(fee: number) {
+  return fee >= 5
+    ? `<span class="warn-text">Network fee ≈ ${fmt(fee, fee < 10 ? 2 : 0)} XLM: high, because it includes storage rent for creating your position in this pool. Later changes to it cost much less.</span>`
+    : `Network fee ≈ ${fmt(fee, 4)} XLM`;
 }
 
 /** What the wallet is missing for this request, in plain words, before asking Blend. */
@@ -262,11 +275,11 @@ function shortOf(type: U.ReqType, n: number): string | null {
   if (type === "supply" || type === "repay") {
     if (!a.usdc.trusted || a.usdc.balance <= 0)
       return "You have no test USDC yet. Get some first: Getting started, step 2, swaps test XLM for USDC.";
-    if (a.usdc.balance < n) return `You have ${fmt(a.usdc.balance, 4)} USDC in your wallet; try that amount or less.`;
+    if (a.usdc.balance < n) return `You have ${exact(a.usdc.balance)} USDC in your wallet; use Max or a smaller amount.`;
   }
   if (type === "addCollateral") {
     if (!a.rwa.authorized) return `${M.code} needs the issuer's approval first (Getting started, step 3).`;
-    if (a.rwa.balance < n) return `You have ${fmt(a.rwa.balance)} ${M.code} in your wallet; try that amount or less.`;
+    if (a.rwa.balance < n) return `You have ${exact(a.rwa.balance)} ${M.code} in your wallet; try that amount or less.`;
   }
   return null;
 }
@@ -296,7 +309,7 @@ async function preview(i: HTMLInputElement) {
   if (r.ok) {
     const v = view(r.after, S.snap);
     out.className = "preview small ok";
-    out.innerHTML = `✓ Blend would accept. After this: lent ${fmt(v.lent)} USDC · collateral ${fmt(v.collateral)} ${M.code} · owe ${fmt(v.debt)} USDC · health ${v.health === null ? "no loan" : fmt(v.health)}`;
+    out.innerHTML = `✓ Blend would accept. After this: lent ${fmt(v.lent)} USDC · collateral ${fmt(v.collateral)} ${M.code} · owe ${fmt(v.debt)} USDC · health ${v.health === null ? "no loan" : fmt(v.health)}<br>${feeText(r.fee)}`;
   } else {
     out.className = "preview small bad";
     out.textContent = `✗ ${r.reason}`;
@@ -333,7 +346,7 @@ const LABEL: Record<string, string> = {
 async function pool(type: U.ReqType, n: number, label: string) {
   const r = await U.preflight(S.addr!, ref, [req(type, n)]);
   if (!r.ok) throw new Error(r.reason); // explained before any wallet prompt
-  say("info", `Blend accepts. Approve <b>${esc(label)}</b> in ${esc(walletName())}…`);
+  say("info", `Blend accepts. Approve <b>${esc(label)}</b> in ${esc(walletName())}… ${feeText(r.fee)}`);
   const hash = await U.submitToPool(S.addr!, ref, [req(type, n)], walletSigner(S.addr!));
   remember(label, hash);
   return hash;
@@ -344,6 +357,14 @@ async function act(what: string) {
     disconnect();
     Object.assign(S, { addr: null, acct: null, pos: null, msg: null });
     return draw();
+  }
+  if (what === "maxLend") {
+    const i = document.getElementById("lendAmt") as HTMLInputElement | null;
+    if (i && S.acct) {
+      i.value = exact(S.acct.usdc.balance);
+      preview(i);
+    }
+    return;
   }
   if (what === "alerts") {
     if (typeof Notification !== "undefined") await Notification.requestPermission();
@@ -407,8 +428,13 @@ async function act(what: string) {
     S.busy = null;
     say("ok", `${done}${hash ? ` ${link("tx", hash, "View transaction ↗")}` : ""}`);
     await refresh();
+    page.querySelectorAll<HTMLInputElement>("input[data-preview]").forEach((i) => i.value && preview(i));
   } catch (e: any) {
     S.busy = null;
+    if (e?.cancelled) {
+      S.msg = null; // the user closed the wallet picker: nothing went wrong
+      return draw();
+    }
     say("bad", esc(String(e?.message ?? e)));
   }
 }

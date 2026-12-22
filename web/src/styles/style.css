@@ -400,3 +400,6 @@ td[data-l="Market"] a, td[data-l="Market"] { white-space: nowrap; }
 }
 .updated.busy { opacity: 0.45; transition: opacity 0.2s; }
 .nowrap, .nowrap a { white-space: nowrap; overflow-wrap: normal; }
+/* ---------- QA pass 4 ---------- */
+code.cmd { display: block; white-space: nowrap; overflow-x: auto; overflow-wrap: normal; padding-bottom: 2px; }
+.warn-text { color: #7a5410; }

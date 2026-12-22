@@ -186,7 +186,7 @@ export const toPositions = (p: any): Positions => ({
   supply: asMap(p?.supply),
 });
 
-export type Preflight = { ok: true; after: Positions } | { ok: false; reason: string; code?: number };
+export type Preflight = { ok: true; after: Positions; fee: number } | { ok: false; reason: string; code?: number };
 
 /**
  * Ask Blend what would happen, without signing anything: the pool runs the request in
@@ -196,7 +196,9 @@ export async function preflight(address: string, m: MarketRef, reqs: PoolRequest
   const acct = await soroban.getAccount(address);
   const sim = await soroban.simulateTransaction(submitTx(acct, address, m.pool, reqs));
   if (rpc.Api.isSimulationError(sim)) return { ok: false, ...explain(sim.error) };
-  return { ok: true, after: toPositions(scValToNative(sim.result!.retval)) };
+  // What the wallet will be asked to pay: the base fee plus Soroban's resource fee (compute + storage rent).
+  const fee = (Number(BASE_FEE) + Number((sim as any).minResourceFee ?? 0)) / 1e7;
+  return { ok: true, after: toPositions(scValToNative(sim.result!.retval)), fee };
 }
 
 /** Send the request to the pool, signed by the user. Resolves with the transaction hash once it succeeds. */

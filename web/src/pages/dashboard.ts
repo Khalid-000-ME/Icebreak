@@ -18,7 +18,7 @@ page.innerHTML = `
   <div id="body"><div class="loading">Reading the contracts…</div></div>
   <div class="grid g2 section">
     <div class="card"><h2>Try a loan, no wallet needed</h2>
-      <p class="small">Ask Blend, right now, whether ${M.code}'s borrower could borrow more USDC. Blend runs the request as a
+      <p class="small">Ask Blend, right now, whether ${M.code}'s demo borrower (${link("account", M.borrower)}, not your account) could borrow more USDC. To try your own loan, use Lend &amp; borrow. Blend runs the request as a
       simulation with the pool's live status, prices and health rules; nothing is signed or sent.</p>
       <div class="acct-row"><input id="tryAmt" type="number" min="0" step="1" value="10" aria-label="USDC to borrow"> USDC
         <button class="btn primary sm" id="tryBtn">Ask Blend</button></div>
@@ -77,7 +77,7 @@ function render(s: Snapshot) {
           s.status <= 1 ? "Borrowing and deposits open" : s.status <= 3 ? "Borrowing stopped" : "Borrowing and deposits stopped"
         }</div></div>
       <div class="card stat"><h3>Risk</h3><div>${riskPill(s.risk.score)}</div>
-        <div class="s">pool goes on ice at 90, frozen at 100</div></div>
+        <div class="s">normal for a regulated bond · on ice at 90, frozen at 100</div></div>
       <div class="card stat"><h3>Asset</h3><div><span class="pill ${s.risk.frozen ? "bad" : "ok"}">${
         s.risk.frozen ? "Frozen by issuer" : "Authorized"
       }</span></div><div class="s">pool's ${M.code} balance on the asset contract</div></div>
@@ -162,7 +162,9 @@ function render(s: Snapshot) {
         </table>
         <p class="small muted">USDC utilization ${num(s.usdc.util * 100, 1)}%. Lenders can withdraw up to ${usd(Math.max(0, s.usdc.supplied - s.usdc.borrowed))} USDC now;
         new loans can take ${usd(s.usdc.borrowable)} USDC more, because Blend stops lending at ${num(s.usdc.maxUtil * 100)}% utilization.
-        Yearly rates as of now, from Blend's rate curve with this reserve's on-chain settings. Lenders get the borrowers' interest less the backstop's ${num(s.backstopRate * 100)}%. No one borrows ${M.code}; it is collateral only.</p>
+        Yearly rates as of now, from Blend's rate curve with this reserve's on-chain settings. Lenders get the borrowers' interest less the backstop's ${num(s.backstopRate * 100)}%.${
+          s.backstopDebt > 0.005 ? ` Borrowed includes ${usd(s.backstopDebt)} USDC of bad debt that Blend moved to the backstop after a liquidation; no borrower owes it.` : ""
+        } No one borrows ${M.code}; it is collateral only.</p>
       </div>
     </div>
 
@@ -256,7 +258,7 @@ function calc() {
   const rows: string[] = [
     `<dt>Collateral value</dt><dd>$${usd(value)} <span class="muted small">${num(col, 0)} × NAV $${usd(nav, 4)}</span></dd>`,
     `<dt>Borrow limit</dt><dd>${usd(limit)} USDC <span class="muted small">× ${num(s.rwa.cFactor * 100)}% × ${num(s.usdc.lFactor * 100)}%</span></dd>`,
-    `<dt>Health</dt><dd>${health === null ? "no loan" : health >= 1 ? `<span class="pill ${health < 1.1 ? "warn" : "ok"}">${num(health, 3)}</span>` : `<span class="pill bad">${num(health, 3)}: over the limit, Blend refuses</span>`}</dd>`,
+    `<dt>Health</dt><dd>${health === null ? "no loan" : bor > free ? `<span class="pill">${num(health, 3)}</span> <span class="muted small">not reachable: see Pool cash</span>` : health >= 1 ? `<span class="pill ${health < 1.1 ? "warn" : "ok"}">${num(health, 3)}</span>` : `<span class="pill bad">${num(health, 3)}: over the limit, Blend refuses</span>`}</dd>`,
   ];
   if (liqNav !== null && health !== null && health >= 1)
     rows.push(`<dt>Liquidation at</dt><dd>NAV below $${usd(liqNav, 4)} <span class="muted small">a ${num((1 - liqNav / nav) * 100, 1)}% fall</span></dd>`);

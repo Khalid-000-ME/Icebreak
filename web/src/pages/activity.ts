@@ -38,6 +38,8 @@ function drawReplay(el: HTMLElement, steps: ReplayStep[]) {
   let timer = 0;
   const fromEvents = steps.every((s) => s.statusFrom === "events");
   const paint = () => {
+    const f = document.activeElement as HTMLElement | null;
+    const keep = f && el.contains(f) ? (f.dataset.rp ? `[data-rp="${f.dataset.rp}"]` : f.dataset.go ? `[data-go="${at}"]` : null) : null;
     const s = steps[at];
     const name = statusName(s.status);
     el.innerHTML = `
@@ -63,11 +65,28 @@ function drawReplay(el: HTMLElement, steps: ReplayStep[]) {
           <dl class="kv">
             <dt>Transaction</dt><dd>${link("tx", s.hash, `${s.hash.slice(0, 10)}…`)} ${s.ok ? `<span class="pill ok">successful</span>` : `<span class="pill bad">failed</span>`}</dd>
             <dt>Time</dt><dd>${s.at ? utc(s.at) : "-"} · ledger ${s.ledger ?? "-"}</dd>
-            ${s.latency !== undefined ? `<dt>Reaction</dt><dd>${s.latency} s after the issuer's transaction, with no one calling sync by hand</dd>` : ""}
-            ${s.score !== undefined ? `<dt>Risk score</dt><dd>${s.score}/100 at that moment</dd>` : ""}
+            <dt>Reaction</dt><dd>${s.latency !== undefined ? `${s.latency} s after the issuer's transaction, with no one calling sync by hand` : "– (the issuer's own action)"}</dd>
+            <dt>Risk score</dt><dd>${s.score !== undefined ? `${s.score}/100 at that moment` : "–"}</dd>
           </dl>
         </div>
       </div>`;
+    if (keep) {
+      const b = el.querySelector<HTMLButtonElement>(keep);
+      (b && !b.disabled ? b : el.querySelector<HTMLButtonElement>('[data-rp="play"]'))?.focus();
+    }
+    const stage = el.querySelector<HTMLElement>(".rp-stage");
+    if (stage && stageMin) stage.style.minHeight = `${stageMin}px`;
+  };
+  // Lock the stage to its tallest step, so the page below never jumps between steps.
+  let stageMin = 0;
+  const measure = () => {
+    stageMin = 0;
+    const was = at;
+    for (at = 0; at < steps.length; at++) {
+      paint();
+      stageMin = Math.max(stageMin, el.querySelector<HTMLElement>(".rp-stage")?.offsetHeight ?? 0);
+    }
+    at = was;
   };
   const stop = () => {
     clearInterval(timer);
@@ -98,7 +117,13 @@ function drawReplay(el: HTMLElement, steps: ReplayStep[]) {
     }
     paint();
   };
+  measure();
   paint();
+  document.fonts?.ready.then(() => (measure(), paint()));
+  window.addEventListener("resize", () => {
+    measure();
+    paint();
+  });
 }
 
 // ---------- watcher ----------

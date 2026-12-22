@@ -1,5 +1,6 @@
 import { layout, reveal } from "../lib/layout";
 import { runAll, Check, Verdict } from "../lib/verify";
+import sums from "../../../wasm/SHA256SUMS?raw";
 
 const page = layout("verify.html");
 page.innerHTML = `
@@ -11,6 +12,9 @@ page.innerHTML = `
   </div>
   <div class="score reveal" id="score"></div>
   <div id="groups"></div>
+  <details class="card section"><summary><span class="chev">▸</span> <b>wasm/SHA256SUMS</b> <span class="muted small">· the reference hashes the code checks use, as bundled in this site</span></summary>
+    <pre class="small" style="overflow-x:auto;margin:12px 0 0">${sums.trim().replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>
+    <p class="small muted">Each is the SHA-256 of a Blend v2 or comet wasm file exactly as installed on testnet. The check compares it with the hash the contract is running, read from the chain.</p></details>
   <p class="small muted" style="margin-top:32px"><b>Pass</b>: the chain matches the claim. <b>Attention</b>: a live state
   the guard is designed to react to (for example an issuer freeze in progress), not a bug. <b>Fail</b>: the chain contradicts the claim.</p>`;
 

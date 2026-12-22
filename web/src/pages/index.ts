@@ -244,6 +244,22 @@ pp.onclick = () => {
   restart();
 };
 dots.after(pp);
+// Reserve the height of the longest quote, so the page below doesn't move between slides.
+function lockProofHeight() {
+  const q = document.getElementById("quote")!;
+  const before = q.textContent;
+  q.style.minHeight = "";
+  let h = 0;
+  for (const p of proofs) {
+    q.textContent = `"${p.q}"`;
+    h = Math.max(h, q.offsetHeight);
+  }
+  q.textContent = before;
+  q.style.minHeight = `${h}px`;
+}
+lockProofHeight();
+document.fonts?.ready.then(lockProofHeight);
+window.addEventListener("resize", lockProofHeight);
 showProof(0);
 restart();
 

@@ -93,8 +93,8 @@ page.innerHTML = `
     <table><thead><tr><th>What happens</th><th>Plain Blend pool</th><th>Pool with RWA Guard</th></tr></thead><tbody>
       <tr><td>Issuer freezes the collateral in the pool</td><td>Keeps lending against tokens that can't move</td><td>Pool frozen within 5–10 s</td></tr>
       <tr><td>Issuer claws tokens back out of the pool</td><td>Its books still count the missing tokens</td><td>Shortfall detected, pool frozen</td></tr>
-      <tr><td>Issuer stops publishing the NAV</td><td>Prices go stale until Blend rejects them</td><td>New borrowing paused before that</td></tr>
-      <tr><td>A loan is liquidated</td><td>Anyone can buy the regulated collateral</td><td>Only buyers the issuer approved</td></tr>
+      <tr><td>Issuer stops publishing the NAV</td><td>Blend keeps using the last NAV for up to 24 h, then rejects the price</td><td>The risk score shows the NAV's age as it grows; at 24 h the pool goes on ice, a visible status</td></tr>
+      <tr><td>A loan is liquidated</td><td>Anyone can fill Blend's auction and take the collateral position, but only accounts the issuer approved can ever withdraw it</td><td>The guard's fill runs only for issuer-approved liquidators and withdraws the collateral in the same step; it refuses while the asset is frozen, short or priced from a stale NAV</td></tr>
       <tr><td>One USDC oracle goes wrong</td><td>The pool trusts that single feed</td><td>No price unless two oracles agree</td></tr>
     </tbody></table></div>
 

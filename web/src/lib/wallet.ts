@@ -14,7 +14,9 @@ import { NETWORK, Signer } from "./userflow";
 
 const KEY = "rwaguard.wallet"; // { id, address } of the wallet this browser connected
 
-export class WalletError extends Error {}
+export class WalletError extends Error {
+  cancelled = false;
+}
 
 let ready = false;
 function kit() {
@@ -49,7 +51,9 @@ export async function connect(): Promise<string> {
   try {
     ({ address } = await kit().authModal());
   } catch (e) {
-    throw new WalletError(message(e) || "No wallet was connected.");
+    const err = new WalletError(message(e) || "No wallet was connected.");
+    err.cancelled = /closed|cancel|rejected/i.test(err.message);
+    throw err;
   }
   if (!address) throw new WalletError("The wallet didn't share an address.");
   await checkNetwork();

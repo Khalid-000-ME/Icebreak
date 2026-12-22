@@ -78,8 +78,11 @@ export function reveal() {
 // ---------- formatting ----------
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-export const link = (kind: "contract" | "tx" | "account", id: string, text?: string) =>
-  `<a class="mono" href="${EXPLORER}/${kind}/${id}" target="_blank" rel="noopener">${text ?? short(id)}</a>`;
+/** Explorer link. Shortened labels stay on one line; only full-length IDs may wrap. */
+export const link = (kind: "contract" | "tx" | "account", id: string, text?: string) => {
+  const label = text ?? short(id);
+  return `<a class="mono${label.length <= 24 ? " nowrap" : ""}" href="${EXPLORER}/${kind}/${id}" target="_blank" rel="noopener">${label}</a>`;
+};
 export const usd = (n: number, d = 2) =>
   n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 export const num = (n: number, d = 0) =>

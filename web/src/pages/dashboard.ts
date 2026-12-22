@@ -182,16 +182,20 @@ function render(s: Snapshot) {
 
 const updated = document.getElementById("updated")!;
 async function refresh() {
-  updated.textContent = "Refreshing…";
+  // Keep the last time on screen while refreshing, so nothing below it moves.
+  updated.classList.add("busy");
+  if (!updated.textContent) updated.textContent = "Reading testnet…";
   try {
     const s = await snapshot();
     lastSnap = s;
     render(s);
     calc();
     updated.textContent = `Read from testnet at ${s.at.toLocaleTimeString()} · refreshes every 20 s`;
+    updated.classList.remove("busy");
   } catch (e) {
     showError(document.getElementById("body")!, e);
     updated.textContent = "";
+    updated.classList.remove("busy");
   }
 }
 refresh();

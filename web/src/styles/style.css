@@ -398,3 +398,5 @@ td[data-l="Market"] a, td[data-l="Market"] { white-space: nowrap; }
   table.stack td a { overflow-wrap: anywhere; }
   .hero canvas { display: none; } /* the shield drawing sat over the headline on phones */
 }
+.updated.busy { opacity: 0.45; transition: opacity 0.2s; }
+.nowrap, .nowrap a { white-space: nowrap; overflow-wrap: normal; }

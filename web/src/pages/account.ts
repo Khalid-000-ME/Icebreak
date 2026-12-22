@@ -247,7 +247,7 @@ function holdersTable(): string {
   if (!rows.length) return `<p class="muted small">No holders yet.</p>`;
   return `<table class="stack"><thead><tr><th>Account</th><th class="num">${M.code}</th><th>State</th><th>Issuer command</th></tr></thead><tbody>${rows
     .map(
-      (h) => `<tr><td data-l="Account">${link("account", h.id, short(h.id))}${KNOWN[h.id] ? ` <span class="muted small">${KNOWN[h.id]}</span>` : ""}</td>
+      (h) => `<tr><td data-l="Account"><span class="nowrap">${link("account", h.id, short(h.id))}</span>${KNOWN[h.id] ? ` <span class="muted small">${KNOWN[h.id]}</span>` : ""}</td>
       <td class="num" data-l="${M.code}">${fmt(h.balance)}</td>
       <td data-l="State">${h.authorized ? `<span class="pill ok">approved</span>` : `<span class="pill bad">frozen</span>`}</td>
       <td data-l="Command"><code class="small">bash scripts/issuer.sh ${M.code} ${h.authorized ? "freeze-holder" : "unfreeze-holder"} ${h.id}</code></td></tr>`,

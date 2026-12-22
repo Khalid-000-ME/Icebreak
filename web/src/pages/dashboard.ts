@@ -90,7 +90,13 @@ function render(s: Snapshot) {
       <div class="card">
         <h2>Risk score: ${s.risk.score}</h2>
         <p class="small muted">How much power the issuer has over the collateral. It pauses the pool only at 90 or more; a frozen
-        or missing asset freezes it at once. So ${s.risk.score}/100 with an active pool is expected for a regulated bond.</p>
+        or missing asset freezes it at once. ${
+          s.risk.frozen || BigInt(s.risk.shortfall ?? 0) > 0n
+            ? `Right now the asset is ${s.risk.frozen ? "frozen by the issuer" : "short"}, so the score is ${s.risk.score}/100 and the pool is paused.`
+            : s.risk.score < 90
+              ? `So ${s.risk.score}/100 with an active pool is expected for a regulated bond.`
+              : `At ${s.risk.score}/100 the pool goes on ice: no new borrowing.`
+        }</p>
         <table>
           <thead><tr><th>Factor</th><th>Detail</th><th class="num">Points</th></tr></thead>
           <tbody>

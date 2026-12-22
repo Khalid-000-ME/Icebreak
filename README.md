@@ -1,5 +1,7 @@
 # RWA Guard
 
+**Live app:** https://icebreakapp.vercel.app (reads Stellar testnet from your browser; no wallet needed to explore)
+
 **Keeps a Blend lending pool safe when its collateral is a regulated real-world asset whose issuer can freeze, allowlist or claw it back.**
 
 Tokenized bonds and funds on Stellar are usually issued with `AUTH_REQUIRED`, `AUTH_REVOCABLE` and `CLAWBACK_ENABLED`. Blend assumes collateral can always move and is always where its books say it is. An issuer's powers break both assumptions:

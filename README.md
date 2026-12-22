@@ -2,6 +2,8 @@
 
 **Live app:** https://icebreakapp.vercel.app (reads Stellar testnet from your browser; no wallet needed to explore)
 
+**Source:** https://github.com/Khalid-000-ME/Icebreak
+
 **Keeps a Blend lending pool safe when its collateral is a regulated real-world asset whose issuer can freeze, allowlist or claw it back.**
 
 Tokenized bonds and funds on Stellar are usually issued with `AUTH_REQUIRED`, `AUTH_REVOCABLE` and `CLAWBACK_ENABLED`. Blend assumes collateral can always move and is always where its books say it is. An issuer's powers break both assumptions:
@@ -21,7 +23,7 @@ RWA Guard is the admin of the Blend pool. It watches the asset's real on-chain s
 The contracts are already live on Stellar testnet. To see and check them you need only Node 22.12 or later:
 
 ```bash
-git clone <this repo> && cd rwaguard
+git clone https://github.com/Khalid-000-ME/Icebreak && cd Icebreak
 npm run setup     # installs the web app and watcher dependencies
 npm run verify    # re-checks every on-chain claim below from your terminal: 33 checks, read-only
 npm run demo      # starts the web app at http://localhost:5173 (Overview, Lend & borrow, Verify, Dashboard, Activity)
@@ -280,7 +282,7 @@ rwaguard/
 │   ├── testnet.json      shared contracts (Blend, USDC, oracles, price_guard)
 │   ├── markets/          each market's guard, pool, oracle, asset and accounts
 │   └── runs/             deploy log, issuer-powers run, watcher log, liquidation runs, user journey
-├── .github/workflows/    CI (tests and builds) and GitHub Pages
+├── .github/workflows/    CI: contract tests, wasm and web builds, live on-chain checks
 ├── AGENTS.md             setup and commands for contributors and agents
 └── vercel.json           build settings for the live app
 ```
@@ -322,7 +324,7 @@ Blend rejects prices older than 24 hours, so a deployment needs `keeper.sh` at l
 cd web && npm install && npm run dev
 ```
 
-Pages: **Overview**, **Verify** (re-checks every claim live from your browser: each pool's code hash against Blend's official wasm, guard admin, issuer flags, NAV freshness, status rules and the live-run transactions), **Dashboard** (per market: pool status, risk breakdown, the borrower's loan, prices, reserves), **Activity** (every issuer, keeper, watcher and guard event across both markets, with the guard's reaction time) and **How it works**. CI runs the tests and both builds; [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes the web app to GitHub Pages.
+Pages: **Overview**, **Verify** (re-checks every claim live from your browser: each pool's code hash against Blend's official wasm, guard admin, issuer flags, NAV freshness, status rules and the live-run transactions), **Dashboard** (per market: pool status, risk breakdown, the borrower's loan, prices, reserves), **Activity** (every issuer, keeper, watcher and guard event across both markets, with the guard's reaction time) and **How it works**. CI runs the tests, both builds and the read-only on-chain checks; Vercel builds and hosts the web app from [vercel.json](vercel.json).
 
 ## Status and limits
 

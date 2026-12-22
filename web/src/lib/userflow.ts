@@ -274,7 +274,7 @@ const POOL_ERRORS: Record<number, string> = {
 const TOKEN_ERRORS: Record<number, string> = {
   10: "Not enough balance for that amount.",
   11: "The issuer hasn't authorized your account for this asset, or has frozen it.",
-  13: "Your account doesn't have a trustline for this asset yet.",
+  13: "Your account can't hold this asset yet. For USDC, swap test XLM for USDC first; for the bond, use Request approval.",
 };
 
 export function explain(raw: string): { reason: string; code?: number } {

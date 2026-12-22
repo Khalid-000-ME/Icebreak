@@ -133,18 +133,18 @@ function render(s: Snapshot) {
     <div class="grid g2" style="margin-top:16px">
       <div class="card">
         <h2>Prices</h2>
-        <table>
+        <table class="stack">
           <thead><tr><th>Asset</th><th>Source</th><th class="num">Price</th><th class="num">Updated</th></tr></thead>
           <tbody>
-            <tr><td>${M.code}</td><td>Issuer NAV</td><td class="num">$${usd(nav, 4)}</td>
-              <td class="num">${ago(Number(s.risk.nav_age))}</td></tr>
-            <tr><td>USDC</td><td><b>Median used by the pool</b></td><td class="num">${s.usdcPrice ? `$${usd(usdcPx, 4)}` : "no price"}</td>
-              <td class="num">${s.usdcPrice ? ago(now - Number(s.usdcPrice.timestamp)) : "-"}</td></tr>
+            <tr><td data-l="Asset">${M.code}</td><td data-l="Source">Issuer NAV</td><td class="num" data-l="Price">$${usd(nav, 4)}</td>
+              <td class="num" data-l="Updated">${ago(Number(s.risk.nav_age))}</td></tr>
+            <tr><td data-l="Asset">USDC</td><td data-l="Source"><b>Median used by the pool</b></td><td class="num" data-l="Price">${s.usdcPrice ? `$${usd(usdcPx, 4)}` : "no price"}</td>
+              <td class="num" data-l="Updated">${s.usdcPrice ? ago(now - Number(s.usdcPrice.timestamp)) : "-"}</td></tr>
             ${s.usdcFeeds
               .map(
-                (f) => `<tr><td></td><td>${link("contract", f.contract, f.name)} ${
+                (f) => `<tr><td data-l="Asset">USDC feed</td><td data-l="Source">${link("contract", f.contract, f.name)} ${
                   !f.ok ? `<span class="pill bad">unreadable</span>` : f.fresh ? "" : `<span class="pill bad">stale</span>`
-                }</td><td class="num">${f.ok ? `$${usd(f.price, 4)}` : "-"}</td><td class="num">${f.ok ? ago(now - f.timestamp) : "-"}</td></tr>`
+                }</td><td class="num" data-l="Price">${f.ok ? `$${usd(f.price, 4)}` : "-"}</td><td class="num" data-l="Updated">${f.ok ? ago(now - f.timestamp) : "-"}</td></tr>`
               )
               .join("")}
           </tbody>
@@ -153,7 +153,7 @@ function render(s: Snapshot) {
       </div>
       <div class="card">
         <h2>Pool reserves</h2>
-        <table>
+        <table class="stack">
           <thead><tr><th>Reserve</th><th class="num">Supplied</th><th class="num">Borrowed</th><th class="num">Supply rate</th><th class="num">Borrow rate</th><th class="num">Collateral factor</th></tr></thead>
           <tbody>
             <tr><td data-l="Reserve">USDC</td><td class="num" data-l="Supplied">${usd(s.usdc.supplied)}</td><td class="num" data-l="Borrowed">${usd(s.usdc.borrowed)}</td><td class="num" data-l="Supply rate">${pct(s.usdc.supplyApr)}</td><td class="num" data-l="Borrow rate">${pct(s.usdc.borrowApr)}</td><td class="num" data-l="Collateral factor">${num(s.usdc.cFactor * 100)}%</td></tr>

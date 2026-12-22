@@ -390,3 +390,11 @@ abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cur
 .rp-state.bad { background: #f9e3e1; color: #8a2a22; }
 td code { overflow-wrap: anywhere; }
 @media (max-width: 700px) { .rp-grid { grid-template-columns: 1fr; } }
+
+/* ---------- QA pass 3 ---------- */
+td[data-l="Market"] a, td[data-l="Market"] { white-space: nowrap; }
+@media (max-width: 700px) {
+  table.stack td[data-l]:not([data-l="Detail"]):not([data-l="Event"])::before { content: attr(data-l); display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+  table.stack td a { overflow-wrap: anywhere; }
+  .hero canvas { display: none; } /* the shield drawing sat over the headline on phones */
+}

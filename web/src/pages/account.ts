@@ -26,8 +26,9 @@ interface State {
   lastStatus: number | null;
   deskOpen: boolean;
   checking: boolean; // reading a saved wallet connection
+  redrawPending: boolean; // fresh data arrived while the user was typing
 }
-const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, deskOpen: location.hash === "#desk", checking: true };
+const S: State = { addr: null, snap: null, acct: null, pos: null, quote: null, busy: null, msg: null, pending: [], holders: [], lastStatus: null, deskOpen: location.hash === "#desk", redrawPending: false, checking: true };
 
 interface Holder { id: string; balance: number; authorized: boolean }
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
@@ -95,6 +96,8 @@ function draw() {
   const keep: Record<string, string> = {};
   page.querySelectorAll<HTMLInputElement>("input[id]").forEach((i) => (keep[i.id] = i.value));
   const focus = (document.activeElement as HTMLElement | null)?.id;
+  const y = window.scrollY;
+  S.redrawPending = false;
   const previews: Record<string, [string, string]> = {};
   page.querySelectorAll<HTMLElement>(".preview[id]").forEach((p) => (previews[p.id] = [p.className, p.innerHTML]));
 
@@ -114,7 +117,8 @@ function draw() {
   page.querySelectorAll<HTMLInputElement>("input[id]").forEach((i) => {
     if (keep[i.id] !== undefined) i.value = keep[i.id];
   });
-  if (focus) document.getElementById(focus)?.focus();
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  window.scrollTo(0, y);
   for (const [id, [cls, html]] of Object.entries(previews)) {
     const el = document.getElementById(id);
     if (el) Object.assign(el, { className: cls, innerHTML: html });
@@ -251,6 +255,22 @@ function holdersTable(): string {
     .join("")}</tbody></table>`;
 }
 
+/** What the wallet is missing for this request, in plain words, before asking Blend. */
+function shortOf(type: U.ReqType, n: number): string | null {
+  const a = S.acct;
+  if (!a) return null;
+  if (type === "supply" || type === "repay") {
+    if (!a.usdc.trusted || a.usdc.balance <= 0)
+      return "You have no test USDC yet. Get some first: Getting started, step 2, swaps test XLM for USDC.";
+    if (a.usdc.balance < n) return `You have ${fmt(a.usdc.balance, 4)} USDC in your wallet; try that amount or less.`;
+  }
+  if (type === "addCollateral") {
+    if (!a.rwa.authorized) return `${M.code} needs the issuer's approval first (Getting started, step 3).`;
+    if (a.rwa.balance < n) return `You have ${fmt(a.rwa.balance)} ${M.code} in your wallet; try that amount or less.`;
+  }
+  return null;
+}
+
 // ---------- live preview: Blend runs the request without anyone signing ----------
 
 const timers: Record<string, number> = {};
@@ -264,6 +284,11 @@ async function preview(i: HTMLInputElement) {
   if (!out || !S.addr || !S.snap) return;
   if (!(n > 0)) return void (out.innerHTML = "");
   const type = i.dataset.preview as U.ReqType;
+  const short = shortOf(type, n);
+  if (short) {
+    out.className = "preview small bad";
+    return void (out.textContent = `✗ ${short}`);
+  }
   out.className = "preview small";
   out.textContent = "Asking Blend…";
   const r = await U.preflight(S.addr, ref, [req(type, n)]).catch((e) => ({ ok: false as const, reason: String(e?.message ?? e) }));
@@ -360,6 +385,8 @@ async function act(what: string) {
       case "supply": case "withdraw": case "addCollateral": case "removeCollateral": case "borrow": case "repay": {
         const id = what === "supply" || what === "withdraw" ? "lendAmt" : what.includes("ollateral") ? "colAmt" : "borAmt";
         const n = amount(id);
+        const short = shortOf(what as U.ReqType, n);
+        if (short) throw new Error(short);
         hash = await pool(what as U.ReqType, n, `${LABEL[what]} ${fmt(n)} ${id === "colAmt" ? M.code : "USDC"}`);
         done = `${LABEL[what]}: done.`;
         break;
@@ -418,7 +445,15 @@ async function refresh() {
     S.acct = acct;
     S.pos = pos;
   }
-  if (!S.busy) draw();
+  if (!S.busy) calmDraw();
+}
+
+/** Redraw for background refreshes, but never while the user is typing in an amount box
+ * (the next refresh, or the user's own action, redraws instead). */
+function calmDraw() {
+  const a = document.activeElement;
+  if (a instanceof HTMLInputElement && page.contains(a)) S.redrawPending = true;
+  else draw();
 }
 
 draw();

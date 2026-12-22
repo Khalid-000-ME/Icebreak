@@ -260,6 +260,33 @@ Reaction is the time from the issuer's ledger to the watcher's sync ledger (5 s 
 
 \* This run found a bug. An account with **no trustline** made the asset contract trap (`#13`) before the guard could answer, so the fill was refused for the wrong reason. The guard now treats that case as unauthorized; there's a regression test. Both live guards were upgraded with [scripts/replace_guard.sh](scripts/replace_guard.sh), a pool-admin handover from the old guard to the new one, with pools and positions untouched. The same attempt on the new guard returns `#2`.
 
+## Repository layout
+
+```
+rwaguard/
+├── contracts/            Soroban contracts (Rust), with tests against Blend's real wasm
+│   ├── guard/            the Blend pool's admin: sets pool status from the issuer's on-chain state
+│   ├── nav_oracle/       SEP-40 price feed: issuer NAV for the bond, price_guard for USDC
+│   └── price_guard/      USDC price: median of Reflector and RedStone, refuses stale or diverging feeds
+├── wasm/                 Blend v2 and comet wasm exactly as installed on testnet, with SHA256SUMS
+├── scripts/              deploy and operate on testnet (bash + Stellar CLI)
+│   └── markets/          one parameter file per market (DELI26, DEMO26)
+├── watcher/              Node service: calls guard.sync seconds after an issuer acts
+├── web/                  the web app (Vite + TypeScript), one HTML page per screen
+│   ├── src/pages/        Overview, Dashboard, Activity, How it works, Verify, Lend & borrow
+│   ├── src/lib/          chain reads, user transactions, wallets, live checks
+│   └── scripts/          `npm run verify` (33 on-chain checks) and `npm run e2e` (user journey)
+├── deployments/          public contract IDs and the logs of every live run (no secrets)
+│   ├── testnet.json      shared contracts (Blend, USDC, oracles, price_guard)
+│   ├── markets/          each market's guard, pool, oracle, asset and accounts
+│   └── runs/             deploy log, issuer-powers run, watcher log, liquidation runs, user journey
+├── .github/workflows/    CI (tests and builds) and GitHub Pages
+├── AGENTS.md             setup and commands for contributors and agents
+└── vercel.json           build settings for the live app
+```
+
+All deployment evidence is in [deployments/runs/](deployments/runs/), starting with the [deploy log](deployments/runs/deploy-log.txt) (every deployment transaction).
+
 ## How to run
 
 Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22.12+, `bash`, `curl` and `openssl`. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0 and @stellar-wallets-kit/kit 3.0.0-beta.1, on Protocol 30 "Bell" (Stellar's versions page lists CLI 30.0.1, Rust SDK 30.0.0 and JS SDK 17.4.0; the 30.x patch releases used here target the same protocol). You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).

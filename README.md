@@ -39,7 +39,7 @@ No environment variables or secrets are needed for these. To deploy your own ful
 | Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
 | Watcher, keeper, Verify page, `npm run verify`, 23 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
-| **Lend & borrow page with any Stellar wallet** (Varial, MetaMask, xBull, LOBSTR… via Stellar Wallets Kit): fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
+| **Lend & borrow page with a Stellar wallet** (Varial, xBull, LOBSTR, Albedo, Hana, Rabet via Stellar Wallets Kit): fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
 | Live supply and borrow rates (Blend v2's rate curve on each reserve's on-chain settings), a loan calculator with the liquidation NAV, and an Issuer desk listing every holder | A rate history chart: Blend keeps only the current rate on-chain |
 | Activity: a step-by-step replay of the freeze run, and the watcher's recent reactions read from Horizon | |
 
@@ -47,7 +47,7 @@ Nothing in the product is mocked. DEMO26 is a real testnet asset, but a test bon
 
 ## Use it as a lender or borrower
 
-Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with any Stellar wallet through [Stellar Wallets Kit](https://stellarwalletskit.dev): Varial (formerly Freighter), MetaMask, xBull, LOBSTR, Albedo, Hana or Rabet, set to **Testnet**:
+Open **Lend & borrow** in the web app (`npm run demo`, then `account.html`) with a Stellar wallet through [Stellar Wallets Kit](https://stellarwalletskit.dev): Varial (formerly Freighter), xBull, LOBSTR, Albedo, Hana or Rabet (MetaMask's Stellar support signs for mainnet only, so it can't be used on this testnet app), set to **Testnet**:
 
 1. **Connect a wallet.** *Connect a wallet* opens a picker with every supported wallet (install links for the ones you don't have). The site never sees your key; the wallet shows and signs each transaction.
 2. **Get test money.** *Fund with Friendbot* gives 10,000 test XLM. *Swap for USDC* trades some for Blend's test USDC on the Stellar DEX, with a live quote first.

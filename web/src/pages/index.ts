@@ -178,7 +178,7 @@ page.innerHTML = `
           <a class="btn ghost" href="./account.html">Lend &amp; borrow</a>
           <a class="btn ghost" href="./activity.html">See activity</a>
         </div>
-        <div class="note">No wallet needed to explore · connect any Stellar wallet (Varial, MetaMask, xBull…) to lend or borrow · Stellar testnet</div>
+        <div class="note">No wallet needed to explore · connect a Stellar wallet (Varial, xBull, LOBSTR…) to lend or borrow · Stellar testnet</div>
       </div>
     </div>
   </div></section>`;

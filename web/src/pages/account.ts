@@ -1,4 +1,4 @@
-// Lend & borrow: the end-user page. Connect a Stellar wallet (Varial, MetaMask, xBull, LOBSTR…), get test funds, lend USDC, or ask the
+// Lend & borrow: the end-user page. Connect a Stellar wallet (Varial, xBull, LOBSTR…), get test funds, lend USDC, or ask the
 // issuer for approval and borrow USDC against the bond. Every action is a real testnet
 // transaction that Blend first runs as a pre-flight check, so a refusal is explained
 // before the wallet ever asks for a signature.
@@ -134,7 +134,7 @@ function notConnected(): string {
   return `
   <div class="grid g2 section">
     <div class="card"><h2>Connect your wallet</h2>
-      <p>Use any Stellar wallet: <b>Varial</b> (formerly Freighter), <b>MetaMask</b>, xBull, LOBSTR, Albedo, Hana or Rabet.
+      <p>Use a Stellar wallet: <b>Varial</b> (formerly Freighter), xBull, LOBSTR, Albedo, Hana or Rabet. MetaMask isn't listed: its Stellar support works on mainnet only, and this app runs on testnet.
       The site never sees your secret key: your wallet shows each transaction and you approve it there.</p>
       ${S.checking
         ? `<p class="muted">Checking for a saved connection…</p>`

@@ -1,10 +1,10 @@
-// Any Stellar wallet, through Stellar Wallets Kit: Varial (formerly Freighter), MetaMask, xBull,
-// LOBSTR, Albedo, Hana and Rabet. The site never sees a secret key: the wallet shows each
+// Any Stellar wallet that works on testnet, through Stellar Wallets Kit: Varial (formerly Freighter),
+// xBull, LOBSTR, Albedo, Hana and Rabet. (The kit's MetaMask module signs for Stellar mainnet only,
+// so it can't be used here.) The site never sees a secret key: the wallet shows each
 // transaction and signs it itself.
 import { StellarWalletsKit } from "@stellar-wallets-kit/kit/sdk";
 import { Networks } from "@stellar-wallets-kit/kit";
 import { VarialModule } from "@stellar-wallets-kit/kit/modules/varial";
-import { MetaMaskModule } from "@stellar-wallets-kit/kit/modules/metamask";
 import { xBullModule } from "@stellar-wallets-kit/kit/modules/xbull";
 import { LobstrModule } from "@stellar-wallets-kit/kit/modules/lobstr";
 import { AlbedoModule } from "@stellar-wallets-kit/kit/modules/albedo";
@@ -20,7 +20,7 @@ let ready = false;
 function kit() {
   if (!ready) {
     StellarWalletsKit.init({
-      modules: [new VarialModule(), new MetaMaskModule(), new xBullModule(), new LobstrModule(), new AlbedoModule(), new HanaModule(), new RabetModule()],
+      modules: [new VarialModule(), new xBullModule(), new LobstrModule(), new AlbedoModule(), new HanaModule(), new RabetModule()],
       network: Networks.TESTNET,
       authModal: { showInstallLabel: true, hideUnsupportedWallets: false },
     });
@@ -65,6 +65,7 @@ export async function reconnect(): Promise<string | null> {
     kit().setWallet(saved.id);
     return saved.address;
   } catch {
+    localStorage.removeItem(KEY); // a wallet this page no longer offers
     return null;
   }
 }

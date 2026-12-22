@@ -13,7 +13,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: sha256sum -c wasm/SHA256SUMS
       - run: cargo test --workspace
-      - run: cargo build --workspace --target wasm32v1-none --release
+      # soroban-sdk 30 builds contract wasm only through the Stellar CLI, pinned to the version used locally.
+      - name: Install Stellar CLI 30.1.0
+        run: |
+          mkdir -p "$HOME/stellar-cli"
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/stellar-cli"
+          dirname "$(find "$HOME/stellar-cli" -type f -name stellar | head -1)" >> "$GITHUB_PATH"
+      - run: stellar --version
+      - run: stellar contract build
   web:
     runs-on: ubuntu-latest
     steps:

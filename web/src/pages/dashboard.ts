@@ -115,9 +115,9 @@ function render(s: Snapshot) {
         <h2>Borrower's loan</h2>
         <dl class="kv">
           <dt>Collateral</dt><dd>${num(s.borrower.collateralRwa, 2)} ${M.code} ($${usd(s.borrower.collateralValue)})</dd>
-          <dt>Borrow limit</dt><dd>${usd(s.borrower.borrowLimit)} USDC <span class="muted small">value × ${num(s.rwa.cFactor * 100)}% × USDC factor ${num(s.usdc.lFactor * 100)}%</span></dd>
+          <dt>Borrow limit</dt><dd>${s.borrower.priced ? `${usd(s.borrower.borrowLimit)} USDC` : "no price"} <span class="muted small">value × ${num(s.rwa.cFactor * 100)}% × USDC factor ${num(s.usdc.lFactor * 100)}%</span></dd>
           <dt>Debt</dt><dd>${usd(s.borrower.debtUsdc)} USDC</dd>
-          <dt>Health factor</dt><dd><span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>
+          <dt>Health factor</dt><dd>${!s.borrower.priced ? `<span class="pill warn">no price</span>` : `<span class="pill ${healthCls}">${h === null ? "no debt" : h.toFixed(3)}</span>`}
             <div class="muted small" style="margin-top:6px">Below 1.000 the loan can be liquidated.</div></dd>
           <dt>Borrower</dt><dd>${link("account", M.borrower)}</dd>
           ${s.backstopDebt > 0 ? `<dt>Bad debt</dt><dd>${usd(s.backstopDebt)} USDC, now owed by the Blend backstop
@@ -126,7 +126,7 @@ function render(s: Snapshot) {
         </dl>
         ${s.borrower.debtUsdc === 0 && s.borrower.collateralRwa === 0 ? `<p class="small muted" style="margin-top:16px">No open loan.
           ${s.backstopDebt > 0 ? `This borrower's loan was liquidated: see the <a href="./activity.html">activity feed</a>.` : `The borrower hasn't borrowed yet.`}</p>` : ""}
-        <div style="margin-top:16px">
+        <div style="margin-top:16px;${s.borrower.priced ? "" : "display:none"}">
           <div class="small muted" style="margin-bottom:6px">Limit used: ${num(
             (s.borrower.debtUsdc / Math.max(s.borrower.borrowLimit, 1e-9)) * 100,
             1,
@@ -189,7 +189,10 @@ function render(s: Snapshot) {
 }
 
 const updated = document.getElementById("updated")!;
+let reading = false; // a slow read is never overlapped by the next one, so an older result can't draw over a newer one
 async function refresh() {
+  if (reading) return;
+  reading = true;
   // Keep the last time on screen while refreshing, so nothing below it moves.
   updated.classList.add("busy");
   if (!updated.textContent) updated.textContent = "Reading testnet…";
@@ -201,9 +204,15 @@ async function refresh() {
     updated.textContent = `Read from testnet at ${s.at.toLocaleTimeString()} · refreshes every 20 s`;
     updated.classList.remove("busy");
   } catch (e) {
-    showError(document.getElementById("body")!, e);
-    updated.textContent = "";
+    // After one good read, keep it on screen and say it is not current; the next refresh tries again.
+    if (lastSnap) updated.textContent = `Last read at ${lastSnap.at.toLocaleTimeString()} · testnet did not answer just now, retrying in 20 s`;
+    else {
+      showError(document.getElementById("body")!, e);
+      updated.textContent = "";
+    }
     updated.classList.remove("busy");
+  } finally {
+    reading = false;
   }
 }
 refresh();

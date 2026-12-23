@@ -47,15 +47,18 @@ function render(done: boolean) {
   reveal();
 }
 
+let runId = 0; // "Run checks again" mid-run: results from the older run are dropped, not mixed in
 async function run() {
+  const id = ++runId;
   results = [];
   started = performance.now();
   render(false);
   await runAll((cs) => {
+    if (id !== runId) return;
     results.push(...cs);
     render(false);
   });
-  render(true);
+  if (id === runId) render(true);
 }
 document.getElementById("rerun")!.addEventListener("click", run);
 run();

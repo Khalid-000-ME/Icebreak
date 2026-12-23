@@ -161,15 +161,19 @@ async function refusalChecks(): Promise<Check[]> {
   }
   const m = MARKETS[0];
   const s = await snapshot(m);
-  const over = Math.ceil(Math.max(0, s.borrower.borrowLimit - s.borrower.debtUsdc) + s.borrower.borrowLimit * 0.1 + 1);
+  // Beyond the limit, but within the pool's cash where possible: otherwise Blend refuses on liquidity (#1207)
+  // before it reaches the health check this claim is about.
+  const room = Math.max(0, s.borrower.borrowLimit - s.borrower.debtUsdc);
+  let over = Math.ceil(room + s.borrower.borrowLimit * 0.1 + 1);
+  if (over > s.usdc.borrowable && Math.floor(s.usdc.borrowable) > room) over = Math.floor(s.usdc.borrowable);
   const ref = { code: m.code, pool: m.pool, rwa: m.rwa, rwa_asset: m.rwa_asset, usdc: D.usdc };
   const r = await U.preflight(m.borrower, ref, [{ type: "borrow", asset: D.usdc, amount: U.toUnits(over) }]);
   const want = s.status <= 1 ? 1205 : 1206;
   out.push({
     group: g,
     claim: `Blend refuses a ${m.code} loan beyond the borrower's limit`,
-    verdict: !r.ok && r.code === want ? "pass" : s.status <= 1 ? "fail" : "attention",
-    evidence: `simulated a ${over} USDC borrow for ${ex("account", m.borrower)} (limit ${s.borrower.borrowLimit.toFixed(2)}, debt ${s.borrower.debtUsdc.toFixed(2)}): ${r.ok ? "accepted" : `refused, error #${r.code ?? "?"}`}`,
+    verdict: !r.ok && r.code === want ? "pass" : !r.ok && r.code === 1207 ? "attention" : s.status <= 1 ? "fail" : "attention",
+    evidence: `simulated a ${over} USDC borrow for ${ex("account", m.borrower)} (limit ${s.borrower.borrowLimit.toFixed(2)}, debt ${s.borrower.debtUsdc.toFixed(2)}): ${r.ok ? "accepted" : `refused, error #${r.code ?? "?"}`}${!r.ok && r.code === 1207 ? " (not enough USDC in the pool to test the health check)" : ""}`,
   });
   return out;
 }

@@ -133,6 +133,7 @@ export interface PositionView {
   collateralValue: number; // USD, NAV x amount
   borrowLimit: number; // USDC: value x collateral factor x USDC liability factor (Blend's rule)
   health: number | null; // Blend health factor: borrow limit / debt-weighted
+  priced: boolean; // false when the NAV or the USDC price is missing: Blend can't value the loan, so limit and health mean nothing
 }
 
 /**
@@ -220,7 +221,8 @@ export async function snapshot(M: Market = currentMarket()): Promise<Snapshot> {
       debtUsdc,
       collateralValue,
       borrowLimit,
-      health: debtUsdc > 0 ? borrowLimit / debtUsdc : null,
+      health: debtUsdc > 0 && rwaPrice && usdcPrice ? borrowLimit / debtUsdc : null,
+      priced: !!(rwaPrice && usdcPrice),
     },
   };
 }

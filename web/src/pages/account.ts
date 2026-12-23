@@ -48,16 +48,18 @@ interface View {
   debt: number; // USDC owed
   limit: number; // USDC that the collateral can carry
   health: number | null; // > 1 is safe
+  priced: boolean; // both prices present: without them Blend can't value the loan
 }
 function view(p: U.Positions | null, s: Snapshot): View {
   const g = (m: Record<string, bigint> | undefined, i: number) => Number(m?.[String(i)] ?? 0n) / 1e7;
+  const priced = !!(s.rwaPrice && s.usdcPrice);
   const nav = s.rwaPrice ? Number(s.rwaPrice.price) / 1e7 : 0;
   const pu = s.usdcPrice ? Number(s.usdcPrice.price) / 1e7 : 1;
   const lent = g(p?.supply, s.usdc.index) * s.usdc.bRate;
   const collateral = g(p?.collateral, s.rwa.index) * s.rwa.bRate;
   const debt = g(p?.liabilities, s.usdc.index) * s.usdc.dRate;
   const limit = (collateral * nav * s.rwa.cFactor * s.usdc.lFactor) / pu;
-  return { lent, collateral, debt, limit, health: debt > 0 ? limit / debt : null };
+  return { lent, collateral, debt, limit: priced ? limit : 0, health: debt > 0 && priced ? limit / debt : null, priced };
 }
 const healthText = (h: number | null) =>
   h === null ? `<span class="pill ok">No loan</span>` : h >= 1.2 ? `<span class="pill ok">Healthy · ${fmt(h)}</span>` : h >= 1 ? `<span class="pill warn">Close to the limit · ${fmt(h)}</span>` : `<span class="pill bad">Can be liquidated · ${fmt(h)}</span>`;
@@ -204,11 +206,11 @@ function connected(): string {
     <dl class="kv"><dt>${M.code} in wallet</dt><dd>${fmt(rwa.balance)}</dd>
       <dt>Posted as collateral</dt><dd>${fmt(v.collateral)} ${M.code}</dd>
       <dt>You owe</dt><dd><b>${fmt(v.debt, 4)} USDC</b></dd>
-      <dt>Borrow limit</dt><dd>${fmt(v.limit)} USDC <span class="muted small">${M.code} × NAV × ${Math.round(s.rwa.cFactor * 100)}% × ${Math.round(s.usdc.lFactor * 100)}%</span></dd>
-      <dt>Health</dt><dd>${healthText(v.health)}</dd>
+      <dt>Borrow limit</dt><dd>${v.priced ? `${fmt(v.limit)} USDC` : "no price right now"} <span class="muted small">${M.code} × NAV × ${Math.round(s.rwa.cFactor * 100)}% × ${Math.round(s.usdc.lFactor * 100)}%</span></dd>
+      <dt>Health</dt><dd>${v.priced || v.debt === 0 ? healthText(v.health) : `<span class="pill warn">No price: Blend can't value this loan right now</span>`}</dd>
       <dt>Borrow rate</dt><dd>${pct(s.usdc.borrowApr)} a year now${v.debt > 0 ? ` <span class="muted small">≈ ${fmt(v.debt * s.usdc.borrowApr)} USDC a year on your loan</span>` : ""}</dd>
       ${v.debt > 0 && v.limit > 0 && s.rwaPrice ? `<dt>Liquidation at</dt><dd>NAV below $${fmt((Number(s.rwaPrice.price) / 1e7) * (v.debt / v.limit), 4)} <span class="muted small">today $${fmt(Number(s.rwaPrice.price) / 1e7, 4)}</span></dd>` : ""}</dl>
-    ${v.debt > 0 ? `<div class="bar"><span style="width:${Math.min(100, (v.debt / Math.max(v.limit, 1e-9)) * 100)}%"></span></div><p class="small muted">${fmt((v.debt / Math.max(v.limit, 1e-9)) * 100, 0)}% of your limit used. Above 100% the loan can be liquidated, and only buyers the issuer approved can take the collateral.</p>` : ""}
+    ${v.debt > 0 && v.priced ? `<div class="bar"><span style="width:${Math.min(100, (v.debt / Math.max(v.limit, 1e-9)) * 100)}%"></span></div><p class="small muted">${fmt((v.debt / Math.max(v.limit, 1e-9)) * 100, 0)}% of your limit used. Above 100% the loan can be liquidated, and only buyers the issuer approved can take the collateral.</p>` : ""}
     ${rwa.authorized
       ? `<div class="acct-row"><input id="colAmt" data-preview="addCollateral" type="number" min="0" step="1" placeholder="${M.code}">
           <button class="btn ghost sm" data-act="addCollateral">Post collateral</button>
@@ -427,7 +429,7 @@ async function act(what: string) {
     }
     S.busy = null;
     say("ok", `${done}${hash ? ` ${link("tx", hash, "View transaction ↗")}` : ""}`);
-    await refresh();
+    await refresh().catch(() => {}); // the transaction succeeded; a failed re-read is retried by the 20 s refresh
     page.querySelectorAll<HTMLInputElement>("input[data-preview]").forEach((i) => i.value && preview(i));
   } catch (e: any) {
     S.busy = null;
@@ -457,7 +459,20 @@ async function loadPending() {
   S.pending = S.holders.filter((h) => !h.authorized && h.balance === 0).map((h) => h.id);
 }
 
-async function refresh() {
+// One read at a time, so an older result never draws over a newer one. A call made while a read runs
+// queues one more read after it (which sees any wallet connected meanwhile); further calls share that one.
+let reads: Promise<void> = Promise.resolve();
+let queued = false;
+function refresh(): Promise<void> {
+  if (queued) return reads;
+  queued = true;
+  reads = reads.catch(() => {}).then(() => {
+    queued = false;
+    return readAll();
+  });
+  return reads;
+}
+async function readAll() {
   const [snap] = await Promise.all([snapshot(M), loadPending().catch(() => {})]);
   if (S.lastStatus !== null && snap.status !== S.lastStatus) {
     const text = `${M.code} pool is now ${statusName(snap.status)} (was ${statusName(S.lastStatus)}).`;
@@ -467,9 +482,9 @@ async function refresh() {
   S.lastStatus = snap.status;
   S.snap = snap;
   if (S.addr) {
-    const [acct, pos] = await Promise.all([U.accountState(S.addr, ref), U.positionsOf(S.addr, M.pool).catch(() => null)]);
+    const [acct, pos] = await Promise.all([U.accountState(S.addr, ref), U.positionsOf(S.addr, M.pool).catch(() => undefined)]);
     S.acct = acct;
-    S.pos = pos;
+    if (pos !== undefined) S.pos = pos; // one failed read keeps the last position rather than showing "no loan"
   }
   if (!S.busy) calmDraw();
 }

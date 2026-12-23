@@ -82,7 +82,10 @@ export async function accountState(address: string, m: MarketRef): Promise<Accou
 /** Create and fund a testnet account with 10,000 test XLM from Stellar's Friendbot. */
 export async function fundWithFriendbot(address: string): Promise<void> {
   const r = await fetch(`${FRIENDBOT}/?addr=${encodeURIComponent(address)}`);
-  if (!r.ok && r.status !== 400) throw new Error(`Friendbot answered ${r.status}`);
+  if (r.ok) return;
+  // Friendbot answers 400 when the account already exists; anything else is a real failure.
+  if (r.status === 400 && (await horizon.loadAccount(address).then(() => true, () => false))) return;
+  throw new Error(`Friendbot answered ${r.status}`);
 }
 
 // ---------- classic transactions (trustlines, DEX) ----------
@@ -213,13 +216,20 @@ export async function submitToPool(address: string, m: MarketRef, reqs: PoolRequ
   const signed = await sign(prepared.toXDR());
   const sent = await soroban.sendTransaction(TransactionBuilder.fromXDR(signed, NETWORK));
   if (sent.status === "ERROR") throw new Error(`The network rejected the transaction (${(sent.errorResult as any)?.result()?.switch()?.name ?? "error"})`);
-  for (let i = 0; i < 30; i++) {
-    const got = await soroban.getTransaction(sent.hash);
-    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
-    if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`The transaction failed on-chain (${sent.hash})`);
+  if (sent.status === "TRY_AGAIN_LATER") throw new Error("The network is busy and did not take the transaction. Nothing was sent: try again in a moment.");
+  // The transaction is valid for 180 s (setTimeout above), so watch for that long. One failed read is not a failed transaction.
+  const until = Date.now() + 185_000;
+  while (Date.now() < until) {
+    try {
+      const got = await soroban.getTransaction(sent.hash);
+      if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
+      if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`The transaction failed on-chain (${sent.hash})`);
+    } catch (e: any) {
+      if (String(e?.message ?? "").startsWith("The transaction failed on-chain")) throw e;
+    }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error(`Still pending after 60 s: ${sent.hash}`);
+  throw new Error(`Submitted, but no result after 3 minutes. Check it on the explorer before trying again: ${sent.hash}`);
 }
 
 /** Read-only contract call (simulation; nothing is signed or sent). */
@@ -267,7 +277,7 @@ const POOL_ERRORS: Record<number, string> = {
   1206: "The pool is paused for this action. RWA Guard paused it to protect lenders (see the pool status above).",
   1207: "Not enough USDC left in the pool for that much. Try a smaller amount.",
   1208: "Blend limits how many different positions one account can hold in this pool.",
-  1210: "There's no trustworthy price right now (a price is too old, or the two USDC oracles disagree), so Blend won't value this loan. Try again once prices are fresh.",
+  1210: "There's no trustworthy price right now (a price is too old, fewer than two USDC oracles are fresh, or they disagree by more than 2%), so Blend won't value this loan. Try again once prices are fresh.",
   1212: "A liquidation auction is already running on this account.",
   1220: "The pool has reached its supply cap for this asset.",
   1223: "This reserve is disabled in the pool.",

@@ -48,13 +48,13 @@ export function layout(current: string, landing = false): HTMLElement {
       <div class="cols">
         <div><a class="brand" href="./index.html" style="color:#fff;--logo-bg:#0d0c0b">${LOGO}RWA Guard</a>
           <p class="big">Risk controls for Blend lending pools whose collateral is a regulated real-world asset.
-          Every figure on this site is read live from Stellar testnet.</p></div>
+          Pool status, prices, NAVs and positions are read from Stellar testnet when a page loads; past runs link to their transactions.</p></div>
         <div><h4>Product</h4>${PAGES.map(([h, l]) => `<a href="./${h}">${l}</a>`).join("")}</div>
         <div><h4>Markets</h4>${MARKETS.map((m) => `<a href="./dashboard.html?m=${m.code}">${m.code}</a>`).join("")}</div>
         <div><h4>On-chain</h4>${MARKETS.map((m) => `<a href="${EXPLORER}/contract/${m.guard}" target="_blank" rel="noopener">${m.code} guard ↗</a>`).join("")}
           <a href="${EXPLORER}/contract/${D.blend_backstop}" target="_blank" rel="noopener">Blend backstop ↗</a></div>
       </div>
-      <div class="legal"><span>Unaudited · testnet only · nothing here is simulated</span><span>Built on Stellar, Soroban, Blend v2, Reflector, RedStone and Chainlink</span></div>
+      <div class="legal"><span>Unaudited · testnet only</span><span>Built on Stellar, Soroban, Blend v2, Reflector, RedStone and Chainlink</span></div>
     </div></footer>`;
   const mb = document.querySelector<HTMLButtonElement>(".menubtn")!;
   mb.onclick = () => {

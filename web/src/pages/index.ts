@@ -125,7 +125,7 @@ page.innerHTML = `
       <div class="eyebrow">Live on testnet</div>
       <h2 class="title">Real contracts.<br>Real issuer powers.</h2>
       <p class="lede" style="margin-top:24px">Two markets run on Blend v2's unchanged code, each with its own regulated asset, NAV oracle,
-      pool and guard. Nothing on this page is simulated: refresh it and every number is read again from the chain.</p>
+      pool and guard. Refresh this page and the pool status, prices and NAVs are read again from the chain.</p>
       <div class="bigstats" id="bigstats"></div>
     </div>
     <div class="panel reveal"><div class="panel-h"><span>Contract status</span><span class="live">● read live</span></div>
@@ -266,6 +266,7 @@ restart();
 // ---------- live data: each part is drawn as soon as its market's data arrives ----------
 const now = Math.floor(Date.now() / 1000);
 const snaps: (Snapshot | undefined)[] = MARKETS.map(() => undefined);
+const bad: boolean[] = MARKETS.map(() => false);
 let failed = 0;
 function drawLive() {
   const got = snaps.filter((x): x is Snapshot => !!x);
@@ -288,7 +289,7 @@ function drawLive() {
   });
   if (range !== null) ticks.push([range, "watcher reaction", `${reactions.length} measured`]);
   ticks.push(["200", "DEMO26 liquidated", "issuer-approved buyer"]);
-  if (got[0]?.usdcPrice) ticks.push([`$${usd(Number(got[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "median of 2 oracles"]);
+  if (got[0]?.usdcPrice) ticks.push([`$${usd(Number(got[0].usdcPrice.price) / 1e7, 4)}`, "USDC price", "median of 3 oracles"]);
   const t = ticks.map(([v, l, s]) => `<div class="tick"><span class="v">${v}</span><span class="l">${l}<small>${s}</small></span></div>`).join("");
   document.getElementById("ticker")!.innerHTML = t + t;
 
@@ -303,7 +304,7 @@ function drawLive() {
   snaps.forEach((s, i) => {
     const m = MARKETS[i];
     if (!s) {
-      rows.push(`<div class="prow"><i class="d"></i><div><b>${m.code} pool</b><span>reading…</span></div><div class="r">…</div></div>`);
+      rows.push(`<div class="prow"><i class="d ${bad[i] ? "bad" : ""}"></i><div><b>${m.code} pool</b><span>${bad[i] ? "testnet RPC did not answer; reload to retry" : "reading…"}</span></div><div class="r">${bad[i] ? "unread" : "…"}</div></div>`);
       return;
     }
     rows.push(`<a class="prow" href="./dashboard.html?m=${m.code}"><i class="d ${dot(s.status)}"></i><div><b>${m.code} pool</b><span>Blend v2 · ${short(m.pool)}</span></div><div class="r">${statusName(s.status)}</div></a>`);
@@ -311,15 +312,16 @@ function drawLive() {
   });
   if (got[0]) {
     for (const f of got[0].usdcFeeds)
-      rows.push(`<a class="prow" href="${EXPLORER}/contract/${f.contract}" target="_blank" rel="noopener"><i class="d ${f.ok && f.fresh ? "ok" : "bad"}"></i><div><b>${f.name}</b><span>USDC $${usd(f.price, 4)}</span></div><div class="r">${f.ok ? ago(now - f.timestamp) : "unreadable"}</div></a>`);
-    rows.push(`<div class="prow"><i class="d ${got[0].usdcPrice ? "ok" : "bad"}"></i><div><b>USDC price_guard</b><span>median, both feeds within 2%</span></div><div class="r">${got[0].usdcPrice ? "pricing" : "no price"}</div></div>`);
-    rows.push(`<div class="prow"><i class="d ok"></i><div><b>Keeper</b><span>issuer flags attested</span></div><div class="r">${ago(now - Number(got[0].risk.flags.attested_at))}</div></div>`);
+      rows.push(`<a class="prow" href="${EXPLORER}/contract/${f.contract}" target="_blank" rel="noopener"><i class="d ${f.ok && f.fresh ? "ok" : "bad"}"></i><div><b>${f.name}</b><span>${f.ok ? `USDC $${usd(f.price, 4)}` : "no reading"}</span></div><div class="r">${f.ok ? ago(now - f.timestamp) : "unreadable"}</div></a>`);
+    rows.push(`<div class="prow"><i class="d ${got[0].usdcPrice ? "ok" : "bad"}"></i><div><b>USDC price_guard</b><span>median of 3, needs 2 fresh, all within 2%</span></div><div class="r">${got[0].usdcPrice ? "pricing" : "no price"}</div></div>`);
+    const kAge = now - Number(got[0].risk.flags.attested_at);
+    rows.push(`<div class="prow"><i class="d ${kAge < 13 * 3600 ? "ok" : kAge < 24 * 3600 ? "warn" : "bad"}"></i><div><b>Keeper</b><span>issuer flags attested</span></div><div class="r">${ago(now - Number(got[0].risk.flags.attested_at))}</div></div>`);
   }
   document.getElementById("status")!.innerHTML = rows.join("");
 
   const cards = snaps.map((s, i) => {
     const m = MARKETS[i];
-    if (!s) return `<div class="mk"><div class="n">0${i + 1}</div><h4>${m.code}</h4><div class="sub">${m.name}</div><p class="muted">Reading the pool…</p></div>`;
+    if (!s) return `<div class="mk"><div class="n">0${i + 1}</div><h4>${m.code}</h4><div class="sub">${m.name}</div><p class="muted">${bad[i] ? "Could not read the pool just now. Reload to retry." : "Reading the pool…"}</p></div>`;
     const tm = s.terms;
     const demo = m.code === "DEMO26";
     const ltv = s.rwa.cFactor * s.usdc.lFactor * 100;
@@ -342,6 +344,6 @@ drawLive();
 MARKETS.forEach((m, i) =>
   snapshot(m)
     .then((x) => (snaps[i] = x))
-    .catch(() => failed++)
+    .catch(() => { bad[i] = true; failed++; })
     .finally(drawLive),
 );

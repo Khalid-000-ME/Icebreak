@@ -278,3 +278,11 @@ fn two_of_three_stale_gives_no_price() {
     t.cl.set(&ONE_18, &(NOW - 7200));
     assert_eq!(t.pg.lastprice(&usdc(&t.e)), None);
 }
+
+#[test]
+fn set_config_needs_the_admins_signature() {
+    let t = setup();
+    let c = t.pg.config();
+    t.e.set_auths(&[]); // no mocked signatures from here on
+    assert!(t.pg.try_set_config(&c).is_err());
+}

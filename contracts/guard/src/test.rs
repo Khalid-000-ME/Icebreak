@@ -393,3 +393,21 @@ fn account_without_trustline_is_refused_as_unauthorized() {
         GuardError::NotAuthorizedByIssuer.into()
     );
 }
+
+// The other tests mock every signature. These clear the mocks, so each call must carry the real
+// admin's signature: with none, the admin-only calls are refused and the permissionless sync still works.
+#[test]
+fn admin_calls_are_refused_without_the_admins_signature() {
+    let f = setup();
+    f.e.set_auths(&[]);
+    assert!(f.guard.try_attest_issuer(&true, &true, &true).is_err());
+    assert!(f.guard.try_set_liquidity_score(&0).is_err());
+    assert!(f.guard.try_propose_pool_admin(&Address::generate(&f.e)).is_err());
+}
+
+#[test]
+fn anyone_can_call_sync_without_a_signature() {
+    let f = setup();
+    f.e.set_auths(&[]);
+    assert!(f.guard.try_sync().is_ok());
+}

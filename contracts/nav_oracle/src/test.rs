@@ -91,3 +91,15 @@ fn millisecond_timestamps_are_normalised() {
     assert_eq!(to_seconds(1_797_801_300), 1_797_801_300);
     assert_eq!(rescale(99_982_220_328_841, 14, 7), 9_998_222);
 }
+
+#[test]
+fn only_the_admin_sets_sources_and_only_the_publisher_publishes() {
+    let e = Env::default();
+    let (o, _, _) = setup(&e);
+    let deli = Address::generate(&e);
+    o.set_source(&deli, &Source::Nav);
+    e.set_auths(&[]); // no mocked signatures from here on
+    assert!(o.try_set_source(&Address::generate(&e), &Source::Nav).is_err());
+    assert!(o.try_publish_nav(&deli, &10_000_000).is_err());
+    assert_eq!(o.lastprice(&Asset::Stellar(deli)), None);
+}

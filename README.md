@@ -1,6 +1,12 @@
+<p align="center"><img src="docs/images/banner.png" alt="RWA Guard: lend against real-world assets on Blend, even when the issuer can freeze or claw them back" width="100%"></p>
+
 # RWA Guard
 
+**[Live app](https://icebreakapp.vercel.app)** · **[Demo video](https://youtu.be/Xdx2J-nRijA)** · **[Verify it yourself](https://icebreakapp.vercel.app/verify.html)** · **[Proof on-chain](#proof-at-a-glance)** · **[Contracts](#testnet-deployment)**
+
 **Live app:** https://icebreakapp.vercel.app (reads Stellar testnet from your browser; no wallet needed to explore)
+
+**Demo video (4 min):** https://youtu.be/Xdx2J-nRijA
 
 **Source:** https://github.com/Khalid-000-ME/Icebreak
 
@@ -19,6 +25,46 @@ RWA Guard is the admin of the Blend pool. It watches the asset's real on-chain s
 - RWA issuers who need a DeFi venue that respects their compliance controls.
 
 ![The live Dashboard seconds after the issuer froze DELI26: pool frozen, asset frozen by the issuer, risk 100/100](docs/images/dashboard-frozen.jpg)
+
+## Demo video
+
+[![RWA Guard demo video: a live issuer freeze, the watcher's reaction and the proof on the block explorer](https://img.youtube.com/vi/Xdx2J-nRijA/maxresdefault.jpg)](https://youtu.be/Xdx2J-nRijA)
+
+The video walks through the problem, how the guard works, and a live run on testnet: the issuer freezes DELI26, the watcher freezes the pool in the next ledger, a loan is refused, the issuer unfreezes and the pool reopens, then each transaction is shown on stellar.expert.
+
+## Proof at a glance
+
+Every row is a real Stellar testnet transaction; click through to stellar.expert. The full tables, with every step, are under [Testnet deployment](#testnet-deployment).
+
+| What happened | Transaction | Result |
+|---|---|---|
+| Issuer froze the pool's DELI26 (Dec 23, 07:08 UTC) | [`7d33c3bc…`](https://stellar.expert/explorer/testnet/tx/7d33c3bc2705144057715d821c78a55558614fccfe5426e68d347973a89fe2a9) | |
+| Watcher's `guard.sync`, next ledger, nobody else involved | [`366b0b03…`](https://stellar.expert/explorer/testnet/tx/366b0b038ba2354330c7d7099857388f92869dc77566498874babd19510a19b5) | pool active → **frozen** in 5 s |
+| Issuer unfroze | [`45dff5ca…`](https://stellar.expert/explorer/testnet/tx/45dff5cac320827a07b8e04e181a3919744d5bb10079b34f88b25711518367b5) | |
+| Watcher's `guard.sync` | [`1adeab47…`](https://stellar.expert/explorer/testnet/tx/1adeab4767758e222fc698e3c4e9985b0d9be6cd971c439f892287c07a500286) | pool frozen → **active** in 5 s |
+| Issuer clawed 100 DELI26 out of the pool (Dec 21) | [`f3d70ffb…`](https://stellar.expert/explorer/testnet/tx/f3d70ffb2c10fa122e31af9884a74cbca5352a15e12bae6193cffa8f8de19d7e) | |
+| Watcher's `guard.sync` | [`7ec2a75f…`](https://stellar.expert/explorer/testnet/tx/7ec2a75f7caf4072c88edac567f6a96751117abe9b768920817212aa16bf55b3) | shortfall found, pool **frozen** in 10 s |
+| While frozen, a loan inside the borrower's limit | (checked against Blend, not sent) | refused: `InvalidPoolStatus` (#1206) |
+| DEMO26 issuer cut the NAV to 0.50; `guard.start_liquidation` | [`5e8e0530…`](https://stellar.expert/explorer/testnet/tx/5e8e05300f896bd8f0025ff778f0c85411f09d729c2acfd982dbf1dcfa1d651a) | Blend auction opened |
+| An account the issuer never authorized tried to fill | (refused before sending) | refused: `NotAuthorizedByIssuer` (#2) |
+| The issuer-authorized liquidator filled | [`97cfca4b…`](https://stellar.expert/explorer/testnet/tx/97cfca4b7a3493e9b12aad0d314e672fa36689b18ef230a5d308ef2d9d0cc76d) | debt repaid, **200 DEMO26** to the approved buyer |
+| Three-oracle price_guard deployed (Dec 23) | [`e6420a9c…`](https://stellar.expert/explorer/testnet/tx/e6420a9c9dc651bb4dab7fb5d9c58723b307d0ecaa4280fc08cac193114b83da) | Reflector + RedStone + Chainlink |
+| Both pools' oracles switched to it | [`3b7f2a51…`](https://stellar.expert/explorer/testnet/tx/3b7f2a51625cecc1d215f2787abb23320239908c6be0983dab60334c8c9ea35d), [`b7ec8039…`](https://stellar.expert/explorer/testnet/tx/b7ec80393ced8e02fda274dc69766c07aa4d63bc794216954a43e2d215efad09) | USDC priced at 0.9997 |
+| A new user's lend → borrow → repay from the web app's code (Dec 21) | [`f9257cca…`](https://stellar.expert/explorer/testnet/tx/f9257cca621f5f29522bd038407621390d0109b66781ba14eecb40b6f37c9ed5), [`86f65456…`](https://stellar.expert/explorer/testnet/tx/86f65456873bf0216b125ee0089dc50f54f0fca4987f7d4f41a23081dd2dffb0), [`4d3eeff2…`](https://stellar.expert/explorer/testnet/tx/4d3eeff26b8767d3dd7835354396e37f0e5b2b4b75fa52ef9729123ca70fb2a9) | all succeeded |
+
+Don't take the table's word for it: the [Verify page](https://icebreakapp.vercel.app/verify.html) and `npm run verify` re-check 33 claims against the chain, including the wasm each contract runs.
+
+![Verify page: 33 of 33 claims verified against Stellar testnet, 0 failed](docs/images/verify-33-of-33.jpg)
+
+## Screenshots
+
+All taken from the live app at https://icebreakapp.vercel.app, which reads testnet directly.
+
+| Overview: live figures from both markets | Dashboard: pool status, risk score, the borrower's loan |
+|---|---|
+| ![Overview page with live NAV, risk score and USDC supplied](docs/images/home-live.jpg) | ![DELI26 dashboard: pool active, risk 65/100, fully backed, borrower health 1.056](docs/images/dashboard-live.jpg) |
+
+More from the Dec 23 run (the dashboard while frozen, the Activity page and the watcher's transaction on stellar.expert) is under [Latest watcher run](#latest-watcher-run-2026-12-23-07080709-utc).
 
 ## Quick start (2 minutes, no keys)
 
@@ -304,7 +350,7 @@ rwaguard/
 │   ├── src/pages/        Overview, Dashboard, Activity, How it works, Verify, Lend & borrow
 │   ├── src/lib/          chain reads, user transactions, wallets, live checks
 │   └── scripts/          `npm run verify` (33 on-chain checks) and `npm run e2e` (user journey)
-├── docs/images/          screenshots of the live run used in this README
+├── docs/images/          banner and screenshots of the live app used in this README
 ├── deployments/          public contract IDs and the logs of every live run (no secrets)
 │   ├── testnet.json      shared contracts (Blend, USDC, oracles, price_guard)
 │   ├── markets/          each market's guard, pool, oracle, asset and accounts

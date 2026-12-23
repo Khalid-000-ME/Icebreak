@@ -3,8 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"   # re-check the live deployment every 6 hours, not only on push
 jobs:
   contracts:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +25,7 @@ jobs:
       - run: stellar --version
       - run: stellar contract build
   web:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,4 +40,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - run: npm --prefix web ci && npm run verify
+      - run: npm --prefix web ci
+      # Testnet RPC has short outages: try three times, a minute apart, before calling the deployment broken.
+      - run: for i in 1 2 3; do npm run verify && exit 0; echo "verify attempt $i failed"; sleep 60; done; exit 1

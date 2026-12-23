@@ -26,23 +26,23 @@ The contracts are already live on Stellar testnet. To see and check them you nee
 
 ```bash
 git clone https://github.com/Khalid-000-ME/Icebreak && cd Icebreak
-npm run setup     # installs the web app and watcher dependencies
+npm run setup     # installs the web app and watcher dependencies (run it first: verify uses them)
 npm run verify    # re-checks every on-chain claim below from your terminal: 33 checks, read-only
 npm run demo      # starts the web app at http://localhost:5173 (Overview, Lend & borrow, Verify, Dashboard, Activity)
 npm run watch     # optional: run your own watcher; it funds a fresh testnet account from Friendbot
 ```
 
-No environment variables or secrets are needed for these. To deploy your own full copy instead, see [How to run](#how-to-run).
+No environment variables or secrets are needed for these, and they work the same on Windows, macOS and Linux. To deploy your own full copy instead, see [How to run](#how-to-run).
 
 ## What's finished, and what isn't
 
 | Finished and live on testnet | Not finished, or out of scope |
 |---|---|
 | Guard contract as Blend pool admin: freeze, clawback, stale-NAV and risk rules | Mainnet. This is testnet only and **unaudited** |
-| NAV oracle: issuer NAV; USDC from price_guard, the median of Reflector, RedStone and Chainlink (any two must agree) | Pyth as a fourth USDC source (on Stellar it is pull-based: someone must first submit signed price updates on-chain, so it needs its own relayer) |
+| NAV oracle: issuer NAV; USDC from price_guard, the median of Reflector, RedStone and Chainlink (at least two fresh, all within 2%) | Pyth as a fourth USDC source (on Stellar it is pull-based: someone must first submit signed price updates on-chain, so it needs its own relayer) |
 | Two markets on Blend v2's unchanged code, with their own backstops | Blend's official testnet deployment (the backstop threshold can't be met from its faucet, so this is our own instance) |
 | Live runs: freeze, clawback, watcher reaction, liquidation | A hosted, always-on watcher (it runs on the author's machine; anyone can start one with `npm run watch`) |
-| Watcher, keeper, Verify page, `npm run verify`, 29 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
+| Watcher, keeper, Verify page, `npm run verify`, 33 contract tests (the guard's run against Blend's wasm) | Issuer approval from the web: the issuer approves with `issuer.sh approve`, so their key never touches a website |
 | **Lend & borrow page with a Stellar wallet** (Varial, xBull, LOBSTR, Albedo, Hana, Rabet via Stellar Wallets Kit): fund, swap XLM for USDC, lend, request approval, borrow, repay; every step pre-checked by Blend; `npm run e2e` runs the same journey | Test USDC from Blend's faucet in the browser (it blocks cross-site calls), so the page swaps test XLM on the Stellar DEX instead |
 | Live supply and borrow rates (Blend v2's rate curve on each reserve's on-chain settings), a loan calculator with the liquidation NAV, and an Issuer desk listing every holder | A rate history chart: Blend keeps only the current rate on-chain |
 | Activity: a step-by-step replay of the freeze run, and the watcher's recent reactions read from Horizon | |
@@ -103,7 +103,7 @@ Regulated assets keep issuer powers because the law requires them. Their holders
 | | |
 |---|---|
 | Asset | **DELI26**: Corner Deli LLC revenue bond |
-| NAV | 1.00 USD per token, published on-chain by the issuer |
+| NAV | 1.00 USD per token, published on-chain with the issuer's key. Corner Deli is a sample issuer and this project holds its key, so the keeper republishes the same NAV every 12 hours |
 | Coupon | 7.6% a year |
 | Maturity | 2027-06-30 |
 | Supply | 100,000 |
@@ -123,7 +123,7 @@ Issuer (DELI26) --set_authorized / clawback--> Stellar Asset Contract
       |                                   ^                        ^
       +--USDC--> price_guard              | submit                 | sync (keeper, anyone)
                    |                lender / borrower / liquidator
-                   +--> Reflector, RedStone, Chainlink (median, any two must agree)
+                   +--> Reflector, RedStone, Chainlink (median; two fresh, all within 2%)
 ```
 
 **[contracts/nav_oracle](contracts/nav_oracle/src/lib.rs)** is the pool's single SEP-40 price feed:
@@ -139,7 +139,7 @@ It returns **no price** if:
 - fewer than two feeds can be read and are under 24 hours old (the same limit Blend applies), or
 - any fresh feed is more than 2% from the median.
 
-So one feed can stop updating without pausing the pools, but one feed can never set the price alone. With no USDC price, Blend refuses new borrowing and liquidations instead of acting on an unconfirmed feed. The timestamp it returns is the older feed's, so freshness is never overstated. The feed list and limits are changed with an admin-only `set_config`.
+So one feed can stop updating without pausing the pools, and one feed can't set the price alone under this configuration. A fresh feed that disagrees with the median pauses pricing rather than being outvoted: a disagreement means something is wrong, and the guard fails closed. With no USDC price, Blend refuses new borrowing and liquidations instead of acting on an unconfirmed feed. The timestamp it returns is the older feed's, so freshness is never overstated. The feed list and limits are changed with an admin-only `set_config`.
 
 **[contracts/guard](contracts/guard/src/lib.rs)** is the Blend pool's admin. `sync()` can be called by anyone, and the keeper calls it on a schedule:
 
@@ -163,7 +163,7 @@ The **risk score** (0–100) adds up these parts:
 - NAV age, up to +15 (stale: +40);
 - exit liquidity, up to +20.
 
-A frozen asset or any shortfall sets the score to 100. DELI26 scores **65** right after a NAV update and up to about **72** before the 12-hour keeper republishes it (the NAV-age part grows with time), since it has every issuer power and no secondary market. The score drives the pool's status. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
+A frozen asset or any shortfall sets the score to 100. DELI26 scores **65** right after a NAV update and up to about **72** before the 12-hour keeper republishes it (the NAV-age part grows with time), since it has every issuer power and no secondary market. On its own the score only crosses the on-ice threshold (90) when the NAV is stale; a frozen asset or a shortfall sets it to 100 and freezes the pool. Below that it is information for lenders and curators. It does **not** change Blend's collateral factor, because Blend time-locks that change for a week.
 
 The **keeper** ([scripts/keeper.sh](scripts/keeper.sh)) runs at least daily:
 1. Reads the issuer's flags from Horizon and attests them on-chain. Contracts can't read classic account flags.
@@ -318,11 +318,11 @@ All deployment evidence is in [deployments/runs/](deployments/runs/), starting w
 
 ## How to run
 
-Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x, Node 22.12+, `bash`, `curl` and `openssl`. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0 and @stellar-wallets-kit/kit 3.0.0-beta.1, on Protocol 30 "Bell" (Stellar's versions page lists CLI 30.0.1, Rust SDK 30.0.0 and JS SDK 17.4.0; the 30.x patch releases used here target the same protocol). You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
+Requirements: Rust with the `wasm32v1-none` target (`rustup target add wasm32v1-none`), [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x (`cargo install --locked stellar-cli@30.1.0`, or a release binary), Node 22.12+, `bash`, `curl` and `openssl`. On Windows, run the `scripts/*.sh` commands from Git Bash or WSL. Built and tested with soroban-sdk 30.1.0, Stellar CLI 30.1.0, @stellar/stellar-sdk 17.5.0 and @stellar-wallets-kit/kit 3.0.0-beta.1, on Protocol 30 "Bell" (Stellar's versions page lists CLI 30.0.1, Rust SDK 30.0.0 and JS SDK 17.4.0; the 30.x patch releases used here target the same protocol). You don't need any secrets. The scripts create and fund their own testnet keys in `~/.config/rwaguard` (set `RWAGUARD_CONFIG` to change it).
 
 ```bash
 cargo test                          # guard tests run against Blend's real v2 wasm
-bash scripts/deploy.sh              # Blend instance + every market in scripts/markets/; writes deployments/
+bash scripts/deploy.sh              # Blend instance + every market in scripts/markets/; REWRITES deployments/ (git checkout deployments/ undoes it)
 bash scripts/watcher.sh             # real-time watcher: syncs a guard seconds after an issuer action
 bash scripts/demo.sh DELI26         # issuer-powers run
 bash scripts/liquidation_demo.sh    # liquidation run (DEMO26, ~20 min); --resume finishes an open auction
@@ -357,13 +357,15 @@ Pages: **Overview**, **Verify** (re-checks every claim live from your browser: e
 
 - **Unaudited.** For testnet use only.
 - **Self-deployed Blend.** The Blend code is unchanged, but this deployment is ours, not Blend's official testnet deployment. The BLND in its backstop is our own testnet token.
+- **The guard's liquidation route is not the only route.** Blend's `new_auction` and auction fill are permissionless, so anyone can start or fill a liquidation directly on the pool and skip the guard's checks. An account the issuer never authorized could then hold the seized collateral as a Blend position. It most likely can't withdraw it, since the Stellar Asset Contract checks authorization on every transfer, but it may be able to borrow against it. Closing that gap needs a hook in Blend itself.
+- **The operator key is a trust point.** One testnet account is admin of the guards, the NAV oracles and price_guard: it can change a market's price sources (`set_source`), price_guard's feed list and quorum (`set_config`) and hand a pool to a new admin (`propose_pool_admin`), with no time delay. A production deployment should put these behind a multisig and a delay.
 - **The keeper is a trust point.** It attests the issuer's flags. Freeze and clawback detection don't depend on it: both are read on-chain from the asset contract.
 - **The watcher is a liveness aid, not a trust point.** `sync` is permissionless and reads only on-chain state, so anyone can run a watcher; if it stops, the keeper still syncs every 12 hours.
 - **No exit market.** There's no Curve or AXIS route, because neither bond has a secondary market. Their liquidity score is 0, and it is stated honestly in the risk score.
 - **Clawback response.** On a clawback the guard freezes the pool. Recovering the gap is left to the issuer and pool operator, either by returning tokens or through Blend's bad-debt process. The guard can't rewrite Blend positions.
 - **USDC price needs two of three oracles.** If two feeds stop updating, or any fresh feed disagrees with the median by more than 2%, the pools stop pricing USDC: lending and liquidation pause until enough feeds agree again. That is the intended trade-off. The 24-hour age limit is set by the slowest feeds on testnet: RedStone pushes USDC only when the price moves, and Chainlink's testnet USDC/USD feed updates about once a day.
 - **DEMO26 is a test asset.** Its NAV drop is a demonstration on a bond labelled as not a real business. DELI26's NAV has stayed at 1.00.
-- **Storage rent is prepaid through Jan 15, 2027.** The contracts extend their own storage lifetime from 100,000 to 500,000 ledgers whenever it drops below 100,000. On Dec 22, 2026, testnet's rent price made that one extension cost about 14,000 XLM, above the 429 XLM fee cap on any transaction, so every call failed. [watcher/keepalive.mjs](watcher/keepalive.mjs) pays the rent from outside in transactions under the cap. It was run so that every entry the guards, oracles and price_guard touch stays above 100,000 ledgers until Jan 16, 2027, using 111 transactions and about 35,600 testnet XLM. To extend further: `PAYER_SECRET=S… node watcher/keepalive.mjs <ttl-ledgers>`, where the target is 100,000 + (date − now) / 5 s. A future version should extend in smaller steps.
+- **Storage rent is prepaid until Jan 16, 2027.** The contracts extend their own storage lifetime from 100,000 to 500,000 ledgers whenever it drops below 100,000. On Dec 22, 2026, testnet's rent price made that one extension cost about 14,000 XLM, above the 429 XLM fee cap on any transaction, so every call failed. [watcher/keepalive.mjs](watcher/keepalive.mjs) pays the rent from outside in transactions under the cap. It was run so that every entry the guards, oracles and price_guard touch stays above 100,000 ledgers until Jan 16, 2027, using 111 transactions and about 35,600 testnet XLM. To extend further: `PAYER_SECRET=S… node watcher/keepalive.mjs <ttl-ledgers>`, where the target is 100,000 + (date − now) / 5 s. A future version should extend in smaller steps.
 
 ## Credits
 

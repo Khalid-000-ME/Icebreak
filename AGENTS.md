@@ -16,7 +16,7 @@ Guide for agents and contributors working on RWA Guard.
 - `vercel.json`: builds `web/` for the live app at https://icebreakapp.vercel.app.
 
 ## Setup
-- Rust stable with `wasm32v1-none`, Stellar CLI, Node 22.
+- Rust stable with `wasm32v1-none`, Stellar CLI 30.x, Node 22.12+. On Windows, run the bash scripts from Git Bash or WSL.
 - Keys live in `$HOME/.config/rwaguard` (set by `scripts/params.sh`). Never commit them, never put a secret in a file.
 
 ## Commands

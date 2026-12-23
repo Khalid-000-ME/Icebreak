@@ -2,13 +2,13 @@
 
 # RWA Guard
 
-**[Live app](https://icebreakapp.vercel.app)** · **[Demo video](https://youtu.be/Xdx2J-nRijA)** · **[Verify it yourself](https://icebreakapp.vercel.app/verify.html)** · **[Proof on-chain](#proof-at-a-glance)** · **[Contracts](#testnet-deployment)**
+**[Live app](https://rwaguard.vercel.app)** · **[Demo video](https://youtu.be/Xdx2J-nRijA)** · **[Verify it yourself](https://rwaguard.vercel.app/verify.html)** · **[Proof on-chain](#proof-at-a-glance)** · **[Contracts](#testnet-deployment)**
 
-**Live app:** https://icebreakapp.vercel.app (reads Stellar testnet from your browser; no wallet needed to explore)
+**Live app:** https://rwaguard.vercel.app (reads Stellar testnet from your browser; no wallet needed to explore)
 
 **Demo video (4 min):** https://youtu.be/Xdx2J-nRijA
 
-**Source:** https://github.com/Khalid-000-ME/Icebreak
+**Source:** https://github.com/Khalid-000-ME/RWA-Guard
 
 **Keeps a Blend lending pool safe when its collateral is a regulated real-world asset whose issuer can freeze, allowlist or claw it back.**
 
@@ -52,13 +52,13 @@ Every row is a real Stellar testnet transaction; click through to stellar.expert
 | Both pools' oracles switched to it | [`3b7f2a51…`](https://stellar.expert/explorer/testnet/tx/3b7f2a51625cecc1d215f2787abb23320239908c6be0983dab60334c8c9ea35d), [`b7ec8039…`](https://stellar.expert/explorer/testnet/tx/b7ec80393ced8e02fda274dc69766c07aa4d63bc794216954a43e2d215efad09) | USDC priced at 0.9997 |
 | A new user's lend → borrow → repay from the web app's code (Dec 21) | [`f9257cca…`](https://stellar.expert/explorer/testnet/tx/f9257cca621f5f29522bd038407621390d0109b66781ba14eecb40b6f37c9ed5), [`86f65456…`](https://stellar.expert/explorer/testnet/tx/86f65456873bf0216b125ee0089dc50f54f0fca4987f7d4f41a23081dd2dffb0), [`4d3eeff2…`](https://stellar.expert/explorer/testnet/tx/4d3eeff26b8767d3dd7835354396e37f0e5b2b4b75fa52ef9729123ca70fb2a9) | all succeeded |
 
-Don't take the table's word for it: the [Verify page](https://icebreakapp.vercel.app/verify.html) and `npm run verify` re-check 33 claims against the chain, including the wasm each contract runs.
+Don't take the table's word for it: the [Verify page](https://rwaguard.vercel.app/verify.html) and `npm run verify` re-check 33 claims against the chain, including the wasm each contract runs.
 
 ![Verify page: 33 of 33 claims verified against Stellar testnet, 0 failed](docs/images/verify-33-of-33.jpg)
 
 ## Screenshots
 
-All taken from the live app at https://icebreakapp.vercel.app, which reads testnet directly.
+All taken from the live app at https://rwaguard.vercel.app, which reads testnet directly.
 
 | Overview: live figures from both markets | Dashboard: pool status, risk score, the borrower's loan |
 |---|---|
@@ -71,7 +71,7 @@ More from the Dec 23 run (the dashboard while frozen, the Activity page and the 
 The contracts are already live on Stellar testnet. To see and check them you need only Node 22.12 or later:
 
 ```bash
-git clone https://github.com/Khalid-000-ME/Icebreak && cd Icebreak
+git clone https://github.com/Khalid-000-ME/RWA-Guard && cd RWA-Guard
 npm run setup     # installs the web app and watcher dependencies (run it first: verify uses them)
 npm run verify    # re-checks every on-chain claim below from your terminal: 33 checks, read-only
 npm run demo      # starts the web app at http://localhost:5173 (Overview, Lend & borrow, Verify, Dashboard, Activity)

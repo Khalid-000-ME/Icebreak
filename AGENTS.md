@@ -13,7 +13,7 @@ Guide for agents and contributors working on RWA Guard.
   Lend & borrow, with any Stellar wallet), `src/lib/` chain reads (`chain.ts`), user transactions (`userflow.ts`, no browser
   dependency, signer passed in), wallets through Stellar Wallets Kit (`wallet.ts`: Varial, xBull, LOBSTR, Albedo, Hana, Rabet; not MetaMask, which signs for mainnet only), on-chain checks (`verify.ts`), watcher reactions and the freeze-run replay (`watch.ts`), layout and visuals, `src/styles/`.
 - `deployments/`: public contract IDs (`testnet.json`, `markets/`) and run logs (`runs/`). No secrets.
-- `vercel.json`: builds `web/` for the live app at https://icebreakapp.vercel.app.
+- `vercel.json`: builds `web/` for the live app at https://rwaguard.vercel.app.
 
 ## Setup
 - Rust stable with `wasm32v1-none`, Stellar CLI 30.x, Node 22.12+. On Windows, run the bash scripts from Git Bash or WSL.

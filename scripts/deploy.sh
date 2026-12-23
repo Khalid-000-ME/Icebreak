@@ -46,9 +46,9 @@ stellar contract deploy --wasm-hash "$H_FACTORY" --salt "$S_FACTORY" --source op
   --pool_init_meta "{\"backstop\":\"$BACKSTOP_ID\",\"blnd_id\":\"$BLND\",\"pool_hash\":\"$H_POOL\"}" >/dev/null
 
 stellar contract build >/dev/null
-log "USDC price_guard (Reflector + RedStone, median, fails closed)"
+log "USDC price_guard (Reflector + RedStone + Chainlink, median, fails closed)"
 PRICE_GUARD=$(stellar contract deploy --wasm target/wasm32v1-none/release/price_guard.wasm --source operator $N -- \
-  --admin "$OP" --config "{\"symbol\":\"USDC\",\"feeds\":[{\"Reflector\":[\"$REFLECTOR\",\"USDC\"]},{\"RedStone\":[\"$REDSTONE\",\"USDC\"]}],\"max_age\":$PG_MAX_AGE,\"min_sources\":$PG_MIN_SOURCES,\"max_deviation_bps\":$PG_MAX_DEVIATION_BPS}")
+  --admin "$OP" --config "{\"symbol\":\"USDC\",\"feeds\":[{\"Reflector\":[\"$REFLECTOR\",\"USDC\"]},{\"RedStone\":[\"$REDSTONE\",\"USDC\"]},{\"Chainlink\":[\"$CHAINLINK\",\"$CHAINLINK_USDC\"]}],\"max_age\":$PG_MAX_AGE,\"min_sources\":$PG_MIN_SOURCES,\"max_deviation_bps\":$PG_MAX_DEVIATION_BPS}")
 
 mkdir -p deployments/markets
 rm -f deployments/markets/*.json
@@ -59,6 +59,7 @@ cat > deployments/testnet.json <<JSON
   "usdc": "$USDC",
   "reflector": "$REFLECTOR",
   "redstone": "$REDSTONE",
+  "chainlink": "$CHAINLINK",
   "price_guard": "$PRICE_GUARD",
   "blend_backstop": "$BACKSTOP_ID",
   "blend_pool_factory": "$FACTORY_ID",

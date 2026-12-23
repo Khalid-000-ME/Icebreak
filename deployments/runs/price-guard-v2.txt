@@ -1,0 +1,79 @@
+# scripts/replace_price_guard.sh, 2026-12-23T09:43:01Z
+== build
+ℹ️  CARGO_BUILD_RUSTFLAGS='--remap-path-prefix=C:/Users/sl/.cargo/registry/src=' SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.1.0 cargo rustc '--manifest-path=contracts\guard\Cargo.toml' --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling guard v0.1.0 (C:\HACK\Icebreak\rwaguard\contracts\guard)
+    Finished `release` profile [optimized] target(s) in 28.44s
+ℹ️  Build Summary:
+    Wasm File: target\wasm32v1-none\release\guard.wasm (15595 bytes optimized (original size was 17588 bytes))
+    Wasm Hash: c71a60cc3fb11d1f696cdbba2ad612d75cb0d5b3a20b492b4f7c7adf4ce4ca12
+    Wasm Size: 15595 bytes optimized (original size was 17588 bytes)
+    Exported Functions: 10 found
+      • __constructor
+      • accept_pool_admin
+      • attest_issuer
+      • config
+      • fill_liquidation
+      • propose_pool_admin
+      • risk
+      • set_liquidity_score
+      • start_liquidation
+      • sync
+✅ Build Complete
+ℹ️  CARGO_BUILD_RUSTFLAGS='--remap-path-prefix=C:/Users/sl/.cargo/registry/src=' SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.1.0 cargo rustc '--manifest-path=contracts\nav_oracle\Cargo.toml' --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling nav_oracle v0.1.0 (C:\HACK\Icebreak\rwaguard\contracts\nav_oracle)
+    Finished `release` profile [optimized] target(s) in 4.27s
+ℹ️  Build Summary:
+    Wasm File: target\wasm32v1-none\release\nav_oracle.wasm (11125 bytes optimized (original size was 12862 bytes))
+    Wasm Hash: ef942a4626a00c7e3ed8da6e370ef13aec530ba49d76002637c394286953bae5
+    Wasm Size: 11125 bytes optimized (original size was 12862 bytes)
+    Exported Functions: 12 found
+      • __constructor
+      • assets
+      • base
+      • decimals
+      • lastprice
+      • price
+      • publish_nav
+      • resolution
+      • set_source
+      • set_terms
+      • source
+      • terms
+✅ Build Complete
+ℹ️  CARGO_BUILD_RUSTFLAGS='--remap-path-prefix=C:/Users/sl/.cargo/registry/src=' SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.1.0 cargo rustc '--manifest-path=contracts\price_guard\Cargo.toml' --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling price_guard v0.1.0 (C:\HACK\Icebreak\rwaguard\contracts\price_guard)
+    Finished `release` profile [optimized] target(s) in 4.92s
+ℹ️  Build Summary:
+    Wasm File: target\wasm32v1-none\release\price_guard.wasm (11617 bytes optimized (original size was 13349 bytes))
+    Wasm Hash: a260728a7f63548ecdace023d24ff80874e9158052124b7524aac8793d9268b5
+    Wasm Size: 11617 bytes optimized (original size was 13349 bytes)
+    Exported Functions: 6 found
+      • __constructor
+      • config
+      • decimals
+      • lastprice
+      • readings
+      • set_config
+✅ Build Complete
+== deploy price_guard: Reflector + RedStone + Chainlink, any 2 fresh, within 200 bps
+ℹ️  Uploading contract WASM…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/76dffabfbcc69d98a7d78be29fb8411d548e322dbeb282d02e4121d80f9ce4c6
+ℹ️  Deploying contract using wasm hash a260728a7f63548ecdace023d24ff80874e9158052124b7524aac8793d9268b5
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e6420a9c9dc651bb4dab7fb5d9c58723b307d0ecaa4280fc08cac193114b83da
+🔗 https://lab.stellar.org/r/testnet/contract/CBAK37MBIJAMHBNMM7DTHK45GLQWLJPRLFZPGN4CXDTTXGKPKMUZUY7I
+✅ Deployed!
+new price_guard: CBAK37MBIJAMHBNMM7DTHK45GLQWLJPRLFZPGN4CXDTTXGKPKMUZUY7I (old: CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS)
+== check the new price_guard before switching anything
+readings: [{"feed":{"Reflector":["CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63","USDC"]},"fresh":true,"ok":true,"price":"99970163867127","timestamp":1798018800},{"feed":{"RedStone":["CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3","USDC"]},"fresh":true,"ok":true,"price":"99971872000000","timestamp":1798016480},{"feed":{"Chainlink":["CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4","01a80ff216000332000000000000000000000000000000000000000000000000"]},"fresh":true,"ok":true,"price":"99979348000000","timestamp":1797969674}]
+lastprice(USDC): {"price":"99971872000000","timestamp":1797969674}
+== DELI26: nav_oracle CA3K4KFMVNLXSOXOBJ65JI5F45PXDGHAHSRLO3M3KXDN63IDKHMQMVOY takes USDC from the new price_guard
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/3b7f2a51625cecc1d215f2787abb23320239908c6be0983dab60334c8c9ea35d
+DELI26 nav_oracle lastprice(USDC): {"price":"9997187","timestamp":1797969674}
+== DEMO26: nav_oracle CDOXWTWV3JXEONYLUM5POCAIGLGCWO3IRCXOT3CN6TTVQLTVIYA23DL2 takes USDC from the new price_guard
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/b7ec80393ced8e02fda274dc69766c07aa4d63bc794216954a43e2d215efad09
+DEMO26 nav_oracle lastprice(USDC): {"price":"9997187","timestamp":1797969674}
+deployments/testnet.json: price_guard CBAK37MBIJAMHBNMM7DTHK45GLQWLJPRLFZPGN4CXDTTXGKPKMUZUY7I, previous_price_guard CAVTIBTPWZCLWQGYZGA4WZAMAC7K67DSWYQKZVE7PLB5QFSW4TUYC4VS

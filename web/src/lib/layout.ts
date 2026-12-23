@@ -54,7 +54,7 @@ export function layout(current: string, landing = false): HTMLElement {
         <div><h4>On-chain</h4>${MARKETS.map((m) => `<a href="${EXPLORER}/contract/${m.guard}" target="_blank" rel="noopener">${m.code} guard ↗</a>`).join("")}
           <a href="${EXPLORER}/contract/${D.blend_backstop}" target="_blank" rel="noopener">Blend backstop ↗</a></div>
       </div>
-      <div class="legal"><span>Unaudited · testnet only · nothing here is simulated</span><span>Built on Stellar, Soroban, Blend v2, Reflector and RedStone</span></div>
+      <div class="legal"><span>Unaudited · testnet only · nothing here is simulated</span><span>Built on Stellar, Soroban, Blend v2, Reflector, RedStone and Chainlink</span></div>
     </div></footer>`;
   const mb = document.querySelector<HTMLButtonElement>(".menubtn")!;
   mb.onclick = () => {

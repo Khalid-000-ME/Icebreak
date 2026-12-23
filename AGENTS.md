@@ -5,7 +5,7 @@ Guide for agents and contributors working on RWA Guard.
 ## Layout
 - `contracts/guard`: Soroban contract that is the Blend pool's admin and sets its status from issuer state.
 - `contracts/nav_oracle`: SEP-40 price feed: issuer NAV for the bond, price_guard for USDC.
-- `contracts/price_guard`: USDC price as the median of Reflector and RedStone. Returns no price if a feed is stale, unreadable or more than 2% off.
+- `contracts/price_guard`: USDC price as the median of Reflector, RedStone and Chainlink. Needs two fresh feeds; returns no price if too few are fresh or one it uses is more than 2% off.
 - `wasm/`: Blend v2 and comet wasm exactly as installed on testnet (`sha256sum -c wasm/SHA256SUMS`).
 - `scripts/`: testnet deploy and operations (bash, Stellar CLI 30+). Markets: `scripts/markets/<CODE>.sh`.
 - `watcher/`: Node process that calls `guard.sync` seconds after an issuer action.

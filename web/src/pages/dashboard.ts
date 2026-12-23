@@ -155,7 +155,7 @@ function render(s: Snapshot) {
               .join("")}
           </tbody>
         </table>
-        <p class="small muted">USDC comes from two independent oracles. If either is older than 24 hours, unreadable, or more than 2% from their median, there's no USDC price, so the pool can't lend or liquidate on a single feed. Blend rejects any price older than 24 hours. A keeper republishes the NAV every 12 hours.</p>
+        <p class="small muted">USDC comes from three independent oracles. If fewer than two are readable and under 24 hours old, or any fresh one is more than 2% from their median, there's no USDC price, so the pool can't lend or liquidate on a single feed. Blend rejects any price older than 24 hours. A keeper republishes the NAV every 12 hours.</p>
       </div>
       <div class="card">
         <h2>Pool reserves</h2>
@@ -183,7 +183,7 @@ function render(s: Snapshot) {
         <dt>Blend pool</dt><dd>${link("contract", M.pool, M.pool)} <span class="muted small">status ${s.status} (${statusName(s.status)})</span></dd>
         <dt>NAV oracle</dt><dd>${link("contract", M.nav_oracle, M.nav_oracle)}</dd>
         <dt>${M.code}</dt><dd>${link("contract", M.rwa, M.rwa)} <span class="muted small">${M.rwa_asset.split(":")[0]} issued by ${link("account", M.issuer)}</span></dd>
-        <dt>USDC price_guard</dt><dd>${link("contract", D.price_guard, D.price_guard)} <span class="muted small">median of Reflector and RedStone</span></dd>
+        <dt>USDC price_guard</dt><dd>${link("contract", D.price_guard, D.price_guard)} <span class="muted small">median of Reflector, RedStone and Chainlink</span></dd>
       </dl>
     </div>`;
 }

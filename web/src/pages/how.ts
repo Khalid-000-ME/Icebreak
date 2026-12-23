@@ -7,14 +7,14 @@ const page = layout("how.html");
 page.innerHTML = `
   <div class="page-head"><div><div class="eyebrow">Architecture</div><h1>How it works</h1>
   <p class="lede" style="margin:0">Five parts, all on Stellar testnet. Three contracts are ours: the guard, the NAV oracle and price_guard. Everything else is Stellar's own asset contract,
-  Blend's own pool code, and the Reflector and RedStone price feeds.</p></div></div>
+  Blend's own pool code, and the Reflector, RedStone and Chainlink price feeds.</p></div></div>
 
   <ol class="flow-m">
     <li><b>1.</b> The issuer freezes, claws back, or publishes a NAV for ${D.code}.</li>
     <li><b>2.</b> The watcher sees the event within seconds; the keeper also checks every 12 hours.</li>
     <li><b>3.</b> Anyone may call <code>guard.sync()</code>: the guard reads the asset contract and the NAV oracle.</li>
     <li><b>4.</b> The guard, as the Blend pool's admin, sets the pool to active, on ice or frozen.</li>
-    <li><b>5.</b> Blend prices loans from the NAV oracle; USDC comes from price_guard, the median of Reflector and RedStone.</li>
+    <li><b>5.</b> Blend prices loans from the NAV oracle; USDC comes from price_guard, the median of Reflector, RedStone and Chainlink.</li>
   </ol>
   <div class="flow">Issuer (DELI26) ──set_authorized / clawback──▶ Stellar Asset Contract
       │                                              │
@@ -23,8 +23,8 @@ page.innerHTML = `
  NAV oracle (SEP-40) ◀──lastprice── Blend v2 pool ◀──set_status── Guard (pool admin)
       │                                   ▲                        ▲
       └──USDC──▶ price_guard              │ submit                 │ sync (keeper, anyone)
-             median of Reflector         lender · borrower · liquidator
-             and RedStone</div>
+             median of Reflector,        lender · borrower · liquidator
+             RedStone, Chainlink</div>
 
   <div class="grid g2 section">
     <div class="card"><h3>1 · The asset</h3><p><strong>DELI26</strong> is a classic Stellar asset with
@@ -32,9 +32,9 @@ page.innerHTML = `
       Stellar Asset Contract ${link("contract", D.rwa)}. Freeze and clawback are the network's own issuer powers.</p></div>
     <div class="card"><h3>2 · The price feed</h3><p>A Blend pool reads every price from one SEP-40 oracle
       ${link("contract", D.nav_oracle)}. For DELI26 it returns the issuer's published NAV with its timestamp.
-      For USDC it asks ${link("contract", G.price_guard)}, which reads Reflector and RedStone live and returns their
-      median. If either is unreadable or older than 24 hours, or either is more than 2% from their median, it returns no price, so the pool
-      can't lend or liquidate on one unconfirmed feed.</p></div>
+      For USDC it asks ${link("contract", G.price_guard)}, which reads Reflector, RedStone and Chainlink live and returns
+      their median. It needs at least two of them readable and under 24 hours old, and every one it uses within 2% of
+      the median; otherwise it returns no price, so the pool can't lend or liquidate on one unconfirmed feed.</p></div>
     <div class="card"><h3>3 · The lending market</h3><p>A Blend v2 pool ${link("contract", D.pool)} running
       Blend's unchanged contract code, deployed from the wasm Blend installed on testnet. DELI26 is collateral
       at a 50% factor; USDC is lent and borrowed.</p></div>

@@ -142,7 +142,7 @@ page.innerHTML = `
         .map((r) => {
           const items = r
             ? [["Horizon", "Issuer flags"], ["Comet LP", "Backstop"], ["USDC", "Lending asset"], ["Rust", "Contracts"], ["Stellar Expert", "Every tx linked"], ["Node watcher", "5 s reaction"], ["GitHub Actions", "CI"]]
-            : [["Stellar Asset Contract", "Freeze & clawback"], ["Soroban", "Smart contracts"], ["Blend v2", "Lending pools"], ["Reflector + RedStone", "USDC price, 2 oracles"], ["SEP-40", "Oracle interface"], ["Dutch auctions", "Liquidation"], ["Testnet", "Live today"]];
+            : [["Stellar Asset Contract", "Freeze & clawback"], ["Soroban", "Smart contracts"], ["Blend v2", "Lending pools"], ["Reflector + RedStone + Chainlink", "USDC price, 3 oracles"], ["SEP-40", "Oracle interface"], ["Dutch auctions", "Liquidation"], ["Testnet", "Live today"]];
           const tiles = items.map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
           return `<div class="track ${r ? "rev" : ""}">${tiles}${tiles}</div>`;
         })

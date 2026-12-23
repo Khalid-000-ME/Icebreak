@@ -72,7 +72,7 @@ export interface Snapshot {
   rwaPrice: { price: bigint; timestamp: bigint } | null;
   /** USDC price the pool uses: the median from price_guard, rescaled to 7 decimals. */
   usdcPrice: { price: bigint; timestamp: bigint } | null;
-  /** Each upstream USDC feed price_guard reads (Reflector, RedStone). */
+  /** Each upstream USDC feed price_guard reads (Reflector, RedStone, Chainlink). */
   usdcFeeds: FeedReading[];
   terms: { name: string; coupon_bps: number; maturity: bigint; supply: bigint; max_ltv_bps: number } | null;
   usdc: ReserveView;
@@ -86,7 +86,7 @@ export interface Snapshot {
 }
 
 export interface FeedReading {
-  name: string; // "Reflector" | "RedStone"
+  name: string; // "Reflector" | "RedStone" | "Chainlink"
   contract: string;
   price: number; // USD
   timestamp: number; // seconds

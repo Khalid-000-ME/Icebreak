@@ -105,7 +105,7 @@ async function marketChecks(m: Market): Promise<Check[]> {
   ];
 }
 
-/** USDC price: two independent oracles behind price_guard, and every pool's oracle wired to it. */
+/** USDC price: three independent oracles behind price_guard, and every pool's oracle wired to it. */
 async function usdcChecks(): Promise<Check[]> {
   const g = "USDC price";
   const [cfg, feeds, sources] = await Promise.all([
@@ -114,7 +114,7 @@ async function usdcChecks(): Promise<Check[]> {
     Promise.all(MARKETS.map((m) => read<any>(m.nav_oracle, "source", new Address(D.usdc).toScVal()))),
   ]);
   const ids = cfg.feeds.map((f: any) => `${f[0]}:${f[1]}`);
-  const wanted = [`Reflector:${D.reflector}`, `RedStone:${D.redstone}`];
+  const wanted = [`Reflector:${D.reflector}`, `RedStone:${D.redstone}`, `Chainlink:${D.chainlink}`];
   const bad = feeds.filter((f) => !f.ok || !f.fresh);
   const prices = feeds.filter((f) => f.ok).map((f) => f.price);
   const spread = prices.length > 1 ? (Math.max(...prices) / Math.min(...prices) - 1) * 100 : 0;
@@ -127,13 +127,13 @@ async function usdcChecks(): Promise<Check[]> {
     })),
     {
       group: g,
-      claim: "price_guard needs two independent oracles, Reflector and RedStone, to agree",
+      claim: "price_guard needs at least two of three independent oracles (Reflector, RedStone, Chainlink) to agree",
       verdict: wanted.every((w) => ids.includes(w)) && cfg.min_sources >= 2 ? "pass" : "fail",
-      evidence: `${ex("contract", D.price_guard)} reads ${cfg.feeds.map((f: any) => `${f[0]} ${ex("contract", f[1])}`).join(" and ")}; needs ${cfg.min_sources} fresh, within ${cfg.max_deviation_bps / 100}% of the median, under ${Number(cfg.max_age) / 3600} h old`,
+      evidence: `${ex("contract", D.price_guard)} reads ${cfg.feeds.map((f: any) => `${f[0]} ${ex("contract", f[1])}`).join(", ")}; needs ${cfg.min_sources} fresh, within ${cfg.max_deviation_bps / 100}% of the median, under ${Number(cfg.max_age) / 3600} h old`,
     },
     {
       group: g,
-      claim: "Both USDC feeds are readable, fresh and agree right now",
+      claim: "All three USDC feeds are readable, fresh and agree right now",
       verdict: bad.length === 0 && spread * 100 <= cfg.max_deviation_bps ? "pass" : "attention",
       evidence: feeds.map((f) => `${f.name} ${f.ok ? `$${f.price.toFixed(5)}, ${Math.round((Date.now() / 1000 - f.timestamp) / 60)} min old` : "unreadable"}`).join(" · ") + ` · spread ${spread.toFixed(3)}%`,
     },

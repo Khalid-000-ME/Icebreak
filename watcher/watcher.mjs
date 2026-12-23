@@ -12,15 +12,32 @@ import { readFileSync, readdirSync, appendFileSync } from "node:fs";
 import { Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const ROOT = new URL("../deployments/", import.meta.url);
-const server = new rpc.Server("https://soroban-testnet.stellar.org");
+// Every request times out: a connection left half-open (Wi-Fi drop, PC sleep) must fail and be retried,
+// not hang the loop forever with no error in the log.
+const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 15_000 });
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Retry a startup step until it works (the network may not be up yet at logon), backing off 5 s to 60 s. */
+async function untilOk(what, fn) {
+  for (let wait = 5_000; ; wait = Math.min(wait * 2, 60_000)) {
+    try {
+      return await fn();
+    } catch (e) {
+      log(`${what} failed (${e?.message ?? e}), retrying in ${wait / 1000}s`);
+      await sleep(wait);
+    }
+  }
+}
 // guard.sync is permissionless, so any funded testnet account can run a watcher.
 // Without WATCHER_SECRET, use a fresh throwaway key funded by Friendbot (kept in memory only).
 let me;
 if (process.env.WATCHER_SECRET) me = Keypair.fromSecret(process.env.WATCHER_SECRET);
 else {
   me = Keypair.random();
-  const r = await fetch(`https://friendbot.stellar.org/?addr=${me.publicKey()}`);
-  if (!r.ok) throw new Error(`Friendbot could not fund a watcher account (HTTP ${r.status})`);
+  await untilOk("Friendbot", async () => {
+    const r = await fetch(`https://friendbot.stellar.org/?addr=${me.publicKey()}`, { signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error(`Friendbot could not fund a watcher account (HTTP ${r.status})`);
+  });
   console.log(`no WATCHER_SECRET set: using a fresh Friendbot-funded testnet account ${me.publicKey()}`);
 }
 // Markets are re-read every round, so a guard replaced by scripts/replace_guard.sh is used at once.
@@ -38,7 +55,6 @@ function loadMarkets() {
   byContract.clear();
   for (const m of markets) { byContract.set(m.rwa, m); byContract.set(m.nav_oracle, m); }
 }
-const log = (...a) => console.log(new Date().toISOString(), ...a);
 loadMarkets();
 
 function trigger(m, contract, topics) {
@@ -75,14 +91,27 @@ async function wouldChange(m) {
 
 let cursor;
 let round = 0;
-let start = (await server.getLatestLedger()).sequence;
+let start = await untilOk("reading the latest ledger", async () => (await server.getLatestLedger()).sequence);
 log(`watching ${markets.map((m) => `${m.code} (guard ${m.guard})`).join(", ")} from ledger ${start} as ${me.publicKey()}`);
 for (;;) {
   try {
     loadMarkets();
     const ids = [...byContract.keys()]; // RPC: at most 5 IDs per filter
     const filters = Array.from({ length: Math.ceil(ids.length / 5) }, (_, i) => ({ type: "contract", contractIds: ids.slice(i * 5, i * 5 + 5) }));
-    const res = await server.getEvents(cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 });
+    let res;
+    try {
+      res = await server.getEvents(cursor ? { cursor, filters, limit: 200 } : { startLedger: start, filters, limit: 200 });
+    } catch (e) {
+      // After a long sleep the cursor or start ledger falls out of the RPC's event window, and every later read
+      // would fail the same way. Start again from the latest ledger; the 60 s drift check covers the gap.
+      if (/range|cursor|startLedger|ledger range/i.test(String(e?.message ?? e))) {
+        const latest = (await server.getLatestLedger()).sequence;
+        log(`event window lost (${e?.message ?? e}): restarting from ledger ${latest}`);
+        cursor = undefined;
+        start = latest;
+      }
+      throw e;
+    }
     cursor = res.cursor ?? cursor;
     const due = new Map(); // market code -> first triggering event this round
     for (const ev of res.events) {
@@ -93,7 +122,14 @@ for (;;) {
     }
     for (const { m, why, ev } of due.values()) {
       log(`${m.code}: ${why} in ${ev.txHash} (ledger ${ev.ledger}), syncing`);
-      const s = await sync(m);
+      let s;
+      try {
+        s = await sync(m);
+      } catch (e) {
+        // One market's failed sync doesn't stop the others; the drift check retries it within 60 s.
+        log(`${m.code}: sync failed (${e?.message ?? e}), the drift check will retry`);
+        continue;
+      }
       const latency = s.closedAt - Date.parse(ev.ledgerClosedAt) / 1000;
       const row = {
         market: m.code, trigger: why, trigger_tx: ev.txHash, trigger_ledger: ev.ledger,
@@ -123,5 +159,5 @@ for (;;) {
         log("drift check error:", e?.message ?? e);
       }
     }
-  await new Promise((r) => setTimeout(r, 5000));
+  await sleep(5000);
 }

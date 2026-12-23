@@ -2,7 +2,7 @@
 //! # price_guard
 //!
 //! A multi-source price feed for market assets such as USDC. It reads every
-//! configured oracle (Reflector, RedStone), drops readings older than
+//! configured oracle (Reflector, RedStone, Chainlink), drops readings older than
 //! `max_age`, and returns the **median** of the fresh ones, but only if at
 //! least `min_sources` are fresh and every fresh reading is within
 //! `max_deviation_bps` of that median. Otherwise it returns no price.
@@ -15,8 +15,8 @@
 //! so `nav_oracle` can use it as a drop-in `Source::Reflector` for USDC.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, String,
-    Symbol, Vec, U256,
+    contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, Address, BytesN, Env,
+    String, Symbol, Vec, I256, U256,
 };
 
 /// Decimals of every price this contract returns (same as Reflector).
@@ -48,6 +48,8 @@ pub enum Feed {
     Reflector(Address, Symbol),
     /// RedStone push adapter and its feed id (e.g. "USDC"). Prices have 8 decimals.
     RedStone(Address, String),
+    /// Chainlink Data Feeds proxy and the feed's 32-byte id (e.g. USDC/USD). Read at 18 decimals.
+    Chainlink(Address, BytesN<32>),
 }
 
 #[contracttype]
@@ -111,6 +113,23 @@ pub trait RedStone {
 
 const REDSTONE_DECIMALS: u32 = 8;
 
+/// One round of a Chainlink Data Feed on Stellar: the answer at the requested decimals, timestamp in seconds.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChainlinkRound {
+    pub answer: I256,
+    pub round_id: u64,
+    pub timestamp: u64,
+}
+
+#[contractclient(name = "ChainlinkClient")]
+pub trait Chainlink {
+    fn latest_round(e: Env, data_id: BytesN<32>, decimals: u32) -> ChainlinkRound;
+}
+
+/// Chainlink stores answers at 18 decimals; asking for fewer needs Chainlink's approval, so read all 18.
+const CHAINLINK_DECIMALS: u32 = 18;
+
 /// Rescale a price from `from` decimals to `to` decimals.
 pub fn rescale(price: i128, from: u32, to: u32) -> i128 {
     if from > to {
@@ -147,6 +166,10 @@ fn read(e: &Env, c: &Config, f: &Feed) -> Reading {
                 .to_u128()
                 .filter(|p| *p <= i128::MAX as u128)
                 .map(|p| (rescale(p as i128, REDSTONE_DECIMALS, DECIMALS), to_seconds(pd.package_timestamp))),
+            _ => None,
+        },
+        Feed::Chainlink(addr, id) => match ChainlinkClient::new(e, addr).try_latest_round(id, &CHAINLINK_DECIMALS) {
+            Ok(Ok(r)) => r.answer.to_i128().map(|p| (rescale(p, CHAINLINK_DECIMALS, DECIMALS), to_seconds(r.timestamp))),
             _ => None,
         },
     };
